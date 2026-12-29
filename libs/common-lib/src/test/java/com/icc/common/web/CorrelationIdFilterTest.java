@@ -21,11 +21,17 @@ class CorrelationIdFilterTest {
 
     private final CorrelationIdFilter filter = new CorrelationIdFilter();
 
+    /**
+     * Clears SLF4J MDC after each test.
+     */
     @AfterEach
     void clearMdc() {
         MDC.clear();
     }
 
+    /**
+     * Verifies a UUID correlation ID is generated on the response when the header is missing.
+     */
     @Test
     void missingHeader_createsAnId() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -38,6 +44,9 @@ class CorrelationIdFilterTest {
         assertEquals(36, id.length());
     }
 
+    /**
+     * Verifies an existing valid correlation ID header is preserved and echoed on the response.
+     */
     @Test
     void existingHeader_isKeptAndReturned() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -49,6 +58,9 @@ class CorrelationIdFilterTest {
         assertEquals("abc-123", response.getHeader(CorrelationIds.HEADER));
     }
 
+    /**
+     * Verifies an incoming correlation ID exceeding 64 characters is replaced with a new UUID.
+     */
     @Test
     void tooLongHeader_isReplaced() throws Exception {
         String tooLong = "x".repeat(100);
@@ -63,6 +75,9 @@ class CorrelationIdFilterTest {
         assertEquals(36, id.length());
     }
 
+    /**
+     * Verifies the correlation ID is populated in MDC during request processing and removed afterward.
+     */
     @Test
     void idIsInMdcDuringTheRequest_andRemovedAfter() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -77,6 +92,9 @@ class CorrelationIdFilterTest {
         assertNull(MDC.get(CorrelationIds.MDC_KEY));
     }
 
+    /**
+     * Verifies MDC is cleared even when downstream filter execution throws an exception.
+     */
     @Test
     void idIsRemovedEvenWhenTheRequestFails() {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -90,6 +108,9 @@ class CorrelationIdFilterTest {
         assertNull(MDC.get(CorrelationIds.MDC_KEY));
     }
 
+    /**
+     * Verifies a generated correlation ID is visible to downstream handlers via the wrapped request headers.
+     */
     @Test
     void createdId_isVisibleAsRequestHeaderDownstream() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -110,6 +131,9 @@ class CorrelationIdFilterTest {
         assertEquals(true, listedInNames[0]);
     }
 
+    /**
+     * Verifies a replaced correlation ID is what downstream handlers read from the wrapped request.
+     */
     @Test
     void replacedId_isTheOneSeenDownstream() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -125,6 +149,9 @@ class CorrelationIdFilterTest {
         assertEquals(response.getHeader(CorrelationIds.HEADER), headerSeenDownstream[0]);
     }
 
+    /**
+     * Verifies case-insensitive header deduplication lists the correlation header name once downstream.
+     */
     @Test
     void existingId_isSeenDownstreamExactlyOnce() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();

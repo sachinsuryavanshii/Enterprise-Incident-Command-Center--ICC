@@ -16,6 +16,7 @@ import { Activity, Cloud, Eye, EyeOff, Lock, Mail, Shield } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/errors';
 
+/** Renders the sign-in screen and routes authenticated users to the command center dashboard. */
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  /** Submits user credentials to `login` and redirects to `/dashboard` or sets an inline error. */
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);

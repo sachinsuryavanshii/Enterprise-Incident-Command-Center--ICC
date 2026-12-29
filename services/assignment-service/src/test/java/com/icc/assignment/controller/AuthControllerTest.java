@@ -34,6 +34,7 @@ class AuthControllerTest {
 
     private MockMvc mockMvc;
 
+    /** Configures standalone MockMvc with {@link AuthController} and {@link GlobalExceptionHandler}. */
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
@@ -41,6 +42,7 @@ class AuthControllerTest {
                 .build();
     }
 
+    /** Verifies successful login returns JWT and user profile without exposing any password field. */
     @Test
     void login_returnsTokenAndUser_withoutAnyPassword() throws Exception {
         UserResponse user = new UserResponse("23da864e83745f10f6f75529feaad3bd",
@@ -62,6 +64,7 @@ class AuthControllerTest {
                 .andExpect(content().string(not(containsString("password"))));
     }
 
+    /** Verifies blank email input fails bean validation with HTTP 400. */
     @Test
     void login_withBlankEmail_is400() throws Exception {
         mockMvc.perform(post("/api/auth/login")
@@ -71,6 +74,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
+    /** Verifies invalid credentials return HTTP 401 with an UNAUTHORIZED error payload. */
     @Test
     void login_withWrongCredentials_is401() throws Exception {
         when(authService.login(any(LoginRequest.class))).thenThrow(new InvalidCredentialsException());

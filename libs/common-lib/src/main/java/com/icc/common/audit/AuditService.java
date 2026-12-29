@@ -19,14 +19,23 @@ public class AuditService {
 
     private final AuditEventRepository repository;
 
+    /**
+     * Creates an audit service backed by the given repository.
+     */
     public AuditService(AuditEventRepository repository) {
         this.repository = repository;
     }
 
+    /**
+     * Records an audit event attributed to the currently authenticated user, if present.
+     */
     public void record(String action, String entityType, String entityRef, String details) {
         record(currentUserSysId(), action, entityType, entityRef, details);
     }
 
+    /**
+     * Records an audit event for the specified actor, truncating details to 500 characters and attaching the MDC correlation ID.
+     */
     public void record(String actorSysId, String action, String entityType, String entityRef, String details) {
         String shortDetails = details != null && details.length() > MAX_DETAILS
                 ? details.substring(0, MAX_DETAILS)
@@ -35,6 +44,9 @@ public class AuditService {
                 MDC.get(CorrelationIds.MDC_KEY)));
     }
 
+    /**
+     * Returns a paginated list of audit events ordered from newest to oldest.
+     */
     @Transactional(readOnly = true)
     public PageResponse<AuditEventResponse> list(int page, int size) {
         Page<AuditEvent> result = repository.findAllByOrderByIdDesc(PageRequest.of(page, size));
@@ -43,11 +55,17 @@ public class AuditService {
                 result.getTotalElements(), result.getNumber(), result.getSize());
     }
 
+    /**
+     * Maps an {@link AuditEvent} entity to an {@link AuditEventResponse} DTO.
+     */
     private static AuditEventResponse toResponse(AuditEvent e) {
         return new AuditEventResponse(e.getId(), e.getActorSysId(), e.getAction(), e.getEntityType(),
                 e.getEntityRef(), e.getDetails(), e.getCorrelationId(), e.getCreatedAt());
     }
 
+    /**
+     * Extracts the authenticated user's ServiceNow sys_id from the security context, or {@code null} if unauthenticated.
+     */
     private static String currentUserSysId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof JwtClaims claims) {

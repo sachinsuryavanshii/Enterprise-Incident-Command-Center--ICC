@@ -20,12 +20,14 @@ public class TokenService {
     private final SecretKey key;
     private final long expiryMinutes;
 
+    /** Initializes the HMAC-SHA signing key and token expiration duration in minutes. */
     public TokenService(@Value("${JWT_SECRET}") String secret,
                         @Value("${icc.jwt.expiry-minutes:60}") long expiryMinutes) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiryMinutes = expiryMinutes;
     }
 
+    /** Builds and signs a JWT containing the user's ServiceNow identity, groups, and roles claims. */
     public String createToken(SnUserRecord user) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirySeconds() * 1000);
@@ -50,6 +52,7 @@ public class TokenService {
         return builder.compact();
     }
 
+    /** Returns the configured token lifetime in seconds. */
     public long expirySeconds() {
         return expiryMinutes * 60;
     }

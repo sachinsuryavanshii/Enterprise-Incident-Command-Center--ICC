@@ -9,6 +9,7 @@ import com.icc.common.error.ErrorCode;
  */
 public class InvalidCredentialsException extends ApiException {
 
+    /** Constructs an unauthorized exception with a generic invalid-credentials message. */
     public InvalidCredentialsException() {
         super(ErrorCode.UNAUTHORIZED, "Invalid email or password");
     }

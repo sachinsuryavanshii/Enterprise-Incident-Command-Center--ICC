@@ -11,10 +11,12 @@ public class TeamService {
 
     private final ServiceNowIdentityClient identityClient;
 
+    /** Creates the team service backed by the ServiceNow identity client. */
     public TeamService(ServiceNowIdentityClient identityClient) {
         this.identityClient = identityClient;
     }
 
+    /** Lists all directory groups mapped to team responses, optionally refreshing the ServiceNow snapshot. */
     public List<TeamResponse> listTeams(boolean refresh) {
         return identityClient.getDirectory(refresh).groups().stream()
                 .map(g -> new TeamResponse(

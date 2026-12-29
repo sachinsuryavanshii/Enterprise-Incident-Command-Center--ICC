@@ -41,6 +41,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** Unit tests for {@link ProblemService}. */
 @ExtendWith(MockitoExtension.class)
 class ProblemServiceTest {
 
@@ -60,11 +61,13 @@ class ProblemServiceTest {
             "Administration_ICC", "sn-g-adm", List.of("Administration_ICC"), List.of("sn-g-adm"),
             List.of("itil", "major_incident_manager", "problem_manager"));
 
+    /** Initializes {@link ProblemService} with mocked dependencies before each test. */
     @BeforeEach
     void setUp() {
         service = new ProblemService(snClient, mappingRepository, incidentClient, majorIncidentClient, auditService);
     }
 
+    /** Builds a sample {@link SnProblemRecord} fixture for the given state code and label. */
     private SnProblemRecord snProblem(String stateCode, String label) {
         return new SnProblemRecord("sn-prb-1", "PRB0010001", "Recurring SAN outage",
                 "Storage latency", stateCode, label, "Faulty firmware", "Updated firmware",
@@ -72,6 +75,7 @@ class ProblemServiceTest {
                 "sn-u-mohit", "Mohit Bali", "2026-11-28 08:00:00", "2026-11-28 09:00:00", "");
     }
 
+    /** Verifies creating a Problem creates the record in ServiceNow, links incidents, and saves mapping. */
     @Test
     void create_createsInServiceNowLinksIncidentsAndRecordsMapping() {
         when(incidentClient.get("INC0010001")).thenReturn(new IncidentDto(
@@ -95,6 +99,7 @@ class ProblemServiceTest {
         verify(snClient).linkIncidentToProblem("sn-inc-1", "sn-prb-1");
     }
 
+    /** Verifies saving RCA details and adding a corrective action delegate directly to ServiceNow. */
     @Test
     void saveRcaAndAddAction_delegateDirectlyToServiceNow() {
         SnProblemRecord prb = snProblem("103", "Root Cause Analysis");
@@ -116,6 +121,7 @@ class ProblemServiceTest {
         assertEquals("PTASK0010001", act.number());
     }
 
+    /** Verifies Problem status transitions forward directly to ServiceNow without local workflow state checks. */
     @Test
     void changeStatus_forwardsTargetStateToServiceNowWithoutLocalStateMachine() {
         when(snClient.fetchProblem("PRB0010001")).thenReturn(snProblem("106", "Resolved"));
@@ -133,6 +139,7 @@ class ProblemServiceTest {
         assertTrue(closed.nextStates().isEmpty());
     }
 
+    /** Verifies comments succeed on open Problems while RCA edits are rejected on closed Problems. */
     @Test
     void addCommentAndRejectClosedEdits_enforcesServiceNowWorkflow() {
         SnProblemRecord openPrb = snProblem("103", "Root Cause Analysis");
@@ -153,6 +160,7 @@ class ProblemServiceTest {
                 "PRB0010001", new SaveRcaRequest("Edit closed", "Network", ""), problemManager));
     }
 
+    /** Verifies live stats aggregation computes total, open Problems, and open corrective actions. */
     @Test
     void stats_aggregatesLiveFromServiceNow() {
         when(snClient.queryProblems("ORDERBYDESCsys_updated_on", 0, 200))
@@ -166,6 +174,7 @@ class ProblemServiceTest {
         assertEquals(3, stats.openActions());
     }
 
+    /** Verifies polling updates sync mappings only when ServiceNow updated timestamps changed. */
     @Test
     void pollUpdatesFromServiceNow_updatesOnlyChangedSyncMappings() {
         SnProblemRecord changed = snProblem("103", "Root Cause Analysis");

@@ -1,0 +1,35 @@
+JWT_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+DB_PASSWORD: test
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:icc_incident_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  task:
+    scheduling:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+servicenow:
+  enabled: true
+  mock-mode: true
+  instance-url: https://mock.service-now.local
+  username: test-admin
+  password: test-password
+  scheduler-enabled: false
+  webhook-secret: test-webhook-secret

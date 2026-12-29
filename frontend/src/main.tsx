@@ -12,6 +12,7 @@ import App from './App';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      /** Retries failed queries once unless the failure is a client 4xx ApiError. */
       retry: (failureCount, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 1,
       refetchOnWindowFocus: false,
     },

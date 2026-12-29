@@ -21,6 +21,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Servlet filter authenticating requests via Bearer JWT tokens or internal service key headers.
+ */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER = "Bearer ";
@@ -29,16 +32,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final ErrorResponseWriter errorWriter;
     private final String internalServiceKey;
 
+    /**
+     * Creates a filter without an internal service key.
+     */
     public JwtAuthenticationFilter(JwtVerifier verifier, ErrorResponseWriter errorWriter) {
         this(verifier, errorWriter, "");
     }
 
+    /**
+     * Creates a filter configured with a JWT verifier, error response writer, and optional internal service key.
+     */
     public JwtAuthenticationFilter(JwtVerifier verifier, ErrorResponseWriter errorWriter, String internalServiceKey) {
         this.verifier = verifier;
         this.errorWriter = errorWriter;
         this.internalServiceKey = internalServiceKey == null ? "" : internalServiceKey;
     }
 
+    /**
+     * Populates {@link SecurityContextHolder} from a verified Bearer JWT or valid {@code /internal/} service key, returning 401 on invalid tokens.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,

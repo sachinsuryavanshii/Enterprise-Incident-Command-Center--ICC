@@ -13,10 +13,12 @@ public class InternalAssignmentController {
 
     private final UserService userService;
 
+    /** Creates the internal directory controller with the user service. */
     public InternalAssignmentController(UserService userService) {
         this.userService = userService;
     }
 
+    /** Returns the cached ServiceNow users and groups snapshot for internal service consumption. */
     @GetMapping("/directory")
     public InternalDirectoryResponse directory() {
         return userService.directory();

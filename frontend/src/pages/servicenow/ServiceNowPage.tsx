@@ -23,6 +23,7 @@ import { ApiErrorAlert } from '../../components/ApiErrorAlert';
 import { KpiCard } from '../../components/Charts';
 import { formatDateTime } from '../../utils/format';
 
+/** Displays ServiceNow Table API connectivity diagnostics, live records, and sync retry errors. */
 export function ServiceNowPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();

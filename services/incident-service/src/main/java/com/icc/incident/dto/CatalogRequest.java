@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import java.util.Map;
 
+/** Request payload for submitting a Service Catalog item to create an incident. */
 public record CatalogRequest(
         @NotBlank @Size(max = 160) String shortDescription,
         @NotBlank @Size(max = 4000) String details,

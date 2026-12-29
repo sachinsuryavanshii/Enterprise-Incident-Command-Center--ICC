@@ -33,6 +33,7 @@ import { ApiErrorAlert } from '../../components/ApiErrorAlert';
 import { ProblemStatusChip, SyncStatusChip } from '../../components/StatusChips';
 import { formatDateTime } from '../../utils/format';
 
+/** Displays the Problem and RCA management list, status filter, and problem creation dialog. */
 export function ProblemsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -115,6 +116,7 @@ export function ProblemsPage() {
     },
   });
 
+  /** Toggles an incident ID in the selected incidents list for linking to a new problem. */
   const toggleIncident = (incId: string) => {
     setSelectedIncidentIds((prev) =>
       prev.includes(incId) ? prev.filter((x) => x !== incId) : [...prev, incId],

@@ -31,16 +31,36 @@ public class CatalogController {
     private final ServiceNowClient serviceNowClient;
     private final IncidentService incidentService;
 
+    /**
+     * Creates a catalog controller backed by ServiceNow catalog lookup and incident creation.
+     *
+     * @param serviceNowClient client used to fetch catalog record producers
+     * @param incidentService service used to create incidents from submitted catalog requests
+     */
     public CatalogController(ServiceNowClient serviceNowClient, IncidentService incidentService) {
         this.serviceNowClient = serviceNowClient;
         this.incidentService = incidentService;
     }
 
+    /**
+     * Lists active Service Catalog record producers available for incident creation.
+     *
+     * @return list of catalog items
+     */
     @GetMapping("/items")
     public List<CatalogItemResponse> listItems() {
         return serviceNowClient.listCatalogItems();
     }
 
+    /**
+     * Submits a request against the specified Service Catalog item and creates a corresponding incident.
+     *
+     * @param itemId ServiceNow catalog item {@code sys_id}
+     * @param request catalog submission payload
+     * @param caller authenticated caller claims
+     * @return created incident response
+     * @throws NotFoundException if no catalog item matches {@code itemId}
+     */
     @PostMapping("/items/{itemId}/request")
     @ResponseStatus(HttpStatus.CREATED)
     public IncidentResponse submitRequest(@PathVariable String itemId,

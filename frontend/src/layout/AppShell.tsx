@@ -46,6 +46,7 @@ interface NavItem {
   section: string;
 }
 
+/** Main authenticated layout shell with role-filtered navigation drawer, top bar, and incident creation modal. */
 export function AppShell({ children }: { children: ReactNode }) {
   const {
     user,
@@ -131,6 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return acc;
   }, {});
 
+  /** Navigates to the given route path and collapses the mobile drawer. */
   const handleNav = (path: string) => {
     navigate(path);
     setMobileOpen(false);

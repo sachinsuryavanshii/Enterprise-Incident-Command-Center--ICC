@@ -17,11 +17,20 @@ public class ServiceNowSyncScheduler {
     private final ServiceNowProperties properties;
     private final ServiceNowSyncService syncService;
 
+    /**
+     * Creates a scheduler for periodic ServiceNow change polling and failed-sync retries.
+     *
+     * @param properties ServiceNow configuration properties
+     * @param syncService synchronization service invoked on each tick
+     */
     public ServiceNowSyncScheduler(ServiceNowProperties properties, ServiceNowSyncService syncService) {
         this.properties = properties;
         this.syncService = syncService;
     }
 
+    /**
+     * Polls ServiceNow for recently updated incidents and replays failed sync entries when scheduling is active.
+     */
     @Scheduled(fixedDelayString = "${servicenow.poll-interval-ms:15000}", initialDelay = 12000)
     public void pollChanges() {
         if (!properties.isSchedulerEnabled() || !properties.isEnabled() || properties.isMockMode()) {
@@ -38,6 +47,9 @@ public class ServiceNowSyncScheduler {
         }
     }
 
+    /**
+     * Retries unresolved failed ServiceNow sync records when scheduling is active in live mode.
+     */
     @Scheduled(fixedDelayString = "${servicenow.retry-interval-ms:30000}", initialDelay = 20000)
     public void retryFailed() {
         if (!properties.isSchedulerEnabled() || !properties.isEnabled() || properties.isMockMode()) {

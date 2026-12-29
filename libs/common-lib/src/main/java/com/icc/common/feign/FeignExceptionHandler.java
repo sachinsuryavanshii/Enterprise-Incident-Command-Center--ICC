@@ -25,6 +25,9 @@ public class FeignExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(FeignExceptionHandler.class);
 
+    /**
+     * Translates Feign client HTTP and transport failures into standardized {@link ErrorResponse} payloads.
+     */
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<ErrorResponse> handle(FeignException ex, HttpServletRequest request) {
         log.warn("A call to another service failed on {}: status {} {}", request.getRequestURI(),

@@ -1,3 +1,4 @@
+/** Formats an ISO timestamp into a short localized date and time, or an em dash when absent. */
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—';
   const d = new Date(value);
@@ -10,6 +11,7 @@ export function formatDateTime(value?: string | null): string {
   });
 }
 
+/** Formats an ISO timestamp into a short localized month and day string, or an em dash when absent. */
 export function formatShortDate(value?: string | null): string {
   if (!value) return '—';
   const d = new Date(value);
@@ -17,6 +19,7 @@ export function formatShortDate(value?: string | null): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+/** Maps a numeric ServiceNow priority (1 to 5) to its human-readable display label. */
 export function priorityLabel(priority?: number | null): string {
   switch (priority) {
     case 1:
@@ -34,6 +37,7 @@ export function priorityLabel(priority?: number | null): string {
   }
 }
 
+/** Maps a numeric impact or urgency level (1 to 3) to its display label. */
 export function impactUrgencyLabel(level?: number | null): string {
   switch (level) {
     case 1:

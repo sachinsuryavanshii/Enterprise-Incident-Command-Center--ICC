@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** REST controller for Major Incident declaration, war-room timeline, and lifecycle management. */
 @RestController
 @RequestMapping("/api/major-incidents")
 @PreAuthorize("hasRole('major_incident_manager')")
@@ -35,11 +36,13 @@ public class MajorIncidentController {
     private final MajorIncidentService service;
     private final AuditService auditService;
 
+    /** Creates the controller with major incident orchestration and audit services. */
     public MajorIncidentController(MajorIncidentService service, AuditService auditService) {
         this.service = service;
         this.auditService = auditService;
     }
 
+    /** Escalates an existing incident to a Major Incident in ServiceNow. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public MajorIncidentResponse declare(@Valid @RequestBody DeclareMajorIncidentRequest request,
@@ -47,6 +50,7 @@ public class MajorIncidentController {
         return service.declare(request, caller);
     }
 
+    /** Lists Major Incidents with optional status filter and pagination. */
     @GetMapping
     public PageResponse<MajorIncidentResponse> list(
             @RequestParam(required = false) String status,
@@ -55,6 +59,7 @@ public class MajorIncidentController {
         return service.list(status, page, size);
     }
 
+    /** Lists audit trail events for Major Incident operations; requires admin group authority. */
     @GetMapping("/audit")
     @PreAuthorize("hasAuthority('GROUP_Administration_ICC')")
     public PageResponse<AuditEventResponse> audit(@RequestParam(defaultValue = "0") @Min(0) int page,
@@ -62,11 +67,13 @@ public class MajorIncidentController {
         return auditService.list(page, size);
     }
 
+    /** Fetches Major Incident details and war-room timeline by sys_id or incident/MI number. */
     @GetMapping("/{id}")
     public MajorIncidentDetailResponse get(@PathVariable String id) {
         return service.get(id);
     }
 
+    /** Appends a war-room timeline update entry as a ServiceNow work note. */
     @PostMapping("/{id}/timeline")
     @ResponseStatus(HttpStatus.CREATED)
     public TimelineEntryResponse addTimelineEntry(@PathVariable String id,
@@ -75,6 +82,7 @@ public class MajorIncidentController {
         return service.addTimelineEntry(id, request.text(), caller);
     }
 
+    /** Transitions the Major Incident lifecycle status in ServiceNow. */
     @PatchMapping("/{id}/status")
     public MajorIncidentResponse changeStatus(@PathVariable String id,
                                               @Valid @RequestBody ChangeStatusRequest request,

@@ -18,15 +18,18 @@ public class UserPreferenceController {
 
     private final UserPreferenceService preferenceService;
 
+    /** Creates the controller with the user preference service. */
     public UserPreferenceController(UserPreferenceService preferenceService) {
         this.preferenceService = preferenceService;
     }
 
+    /** Retrieves saved UI preferences or default values for the authenticated caller. */
     @GetMapping
     public UserPreferenceResponse get(@AuthenticationPrincipal JwtClaims caller) {
         return preferenceService.getForUser(caller);
     }
 
+    /** Updates and persists UI preferences for the authenticated caller. */
     @PutMapping
     public UserPreferenceResponse update(@AuthenticationPrincipal JwtClaims caller,
                                          @Valid @RequestBody UpdatePreferenceRequest request) {

@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** Unit tests for {@link MajorIncidentService}. */
 @ExtendWith(MockitoExtension.class)
 class MajorIncidentServiceTest {
 
@@ -48,11 +49,13 @@ class MajorIncidentServiceTest {
             "Administration_ICC", "sn-g-adm", List.of("Administration_ICC"), List.of("sn-g-adm"),
             List.of("itil", "major_incident_manager", "problem_manager"));
 
+    /** Initializes {@link MajorIncidentService} with mocked dependencies before each test. */
     @BeforeEach
     void setUp() {
         service = new MajorIncidentService(snClient, mappingRepository, incidentClient, auditService);
     }
 
+    /** Builds a sample {@link SnMajorIncident} fixture for the specified status. */
     private SnMajorIncident snMi(String status) {
         return new SnMajorIncident("sn-inc-1", "INC0010001", "MI-0001", "Core outage", "All offices offline",
                 "1", "In Progress", "sn-u-mohit", "Mohit Bali", status,
@@ -60,6 +63,7 @@ class MajorIncidentServiceTest {
                 "sn-u-mohit", "Mohit Bali", "2026-11-28 09:00:00", "", "", "2026-11-28 09:00:00");
     }
 
+    /** Verifies declaring a Major Incident defaults commander to caller and saves sync mapping. */
     @Test
     void declare_patchesServiceNowWithCommanderDefaultAndRecordsSyncMapping() {
         when(incidentClient.get("INC0010001")).thenReturn(new IncidentDto(
@@ -84,6 +88,7 @@ class MajorIncidentServiceTest {
         assertEquals("sn-u-mohit", patchCaptor.getValue().get("u_major_commander"));
     }
 
+    /** Verifies adding a timeline entry writes a formatted work note to ServiceNow. */
     @Test
     void addTimelineEntry_writesWorkNoteToServiceNow() {
         when(snClient.fetch("INC0010001")).thenReturn(snMi("DECLARED"));
@@ -97,6 +102,7 @@ class MajorIncidentServiceTest {
         verify(snClient).patch("sn-inc-1", Map.of("work_notes", "[MI-TIMELINE][UPDATE] Failover started"));
     }
 
+    /** Verifies status changes delegate directly to ServiceNow and expose next allowed statuses. */
     @Test
     void changeStatus_delegatesTransitionToServiceNow() {
         when(snClient.fetch("INC0010001")).thenReturn(snMi("DECLARED"));
@@ -110,6 +116,7 @@ class MajorIncidentServiceTest {
         assertEquals(List.of("RESOLVED"), updated.allowedNextStatuses());
     }
 
+    /** Verifies declaring a Major Incident fails with conflict when already active in ServiceNow. */
     @Test
     void declare_blocksWhenServiceNowIncidentAlreadyMajor() {
         when(incidentClient.get("INC0010001")).thenReturn(new IncidentDto(
@@ -120,6 +127,7 @@ class MajorIncidentServiceTest {
                 new DeclareMajorIncidentRequest("INC0010001", "Core outage", "Impact", null), mim));
     }
 
+    /** Verifies stats aggregation counts total and active Major Incidents from ServiceNow. */
     @Test
     void stats_aggregatesFromServiceNowMajorIncidents() {
         when(snClient.query("u_major_incident_stateINDECLARED,MITIGATING,RESOLVED,CLOSED", 0, 200))
@@ -131,6 +139,7 @@ class MajorIncidentServiceTest {
         assertEquals(1, stats.active());
     }
 
+    /** Verifies listing with PROPOSED status returns an empty page without querying declared incidents. */
     @Test
     void list_excludesPendingProposalsFromDeclaredMajorIncidents() {
         var page = service.list("PROPOSED", 0, 20);
@@ -138,6 +147,7 @@ class MajorIncidentServiceTest {
         assertEquals(List.of(), page.items());
     }
 
+    /** Verifies syncing an approved Major Incident persists sync mapping and records an audit event. */
     @Test
     void syncFromServiceNow_recordsMappingAndAuditForApprovedMajorIncident() {
         when(snClient.fetch("sn-inc-1")).thenReturn(snMi("DECLARED"));
@@ -153,6 +163,7 @@ class MajorIncidentServiceTest {
                 "INC0010001", "Major Incident MI-0001 approved & synced");
     }
 
+    /** Verifies syncing rejects incidents whose Major Incident state is still PROPOSED. */
     @Test
     void syncFromServiceNow_rejectsPendingProposal() {
         when(snClient.fetch("sn-inc-1")).thenReturn(snMi("PROPOSED"));

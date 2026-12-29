@@ -4,11 +4,16 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 
 import java.util.List;
 
+/**
+ * Container class holding ServiceNow REST API, webhook, and synchronization DTO records.
+ */
 public final class ServiceNowDtos {
 
+    /** Prevents instantiation of DTO holder class. */
     private ServiceNowDtos() {
     }
 
+    /** Current ServiceNow integration status and configuration summary. */
     public record ServiceNowStatusResponse(
             boolean enabled,
             boolean mockMode,
@@ -17,6 +22,7 @@ public final class ServiceNowDtos {
             boolean credentialsConfigured) {
     }
 
+    /** Result of testing connectivity to the ServiceNow Table API. */
     public record ServiceNowConnectionTestResponse(
             boolean connected,
             boolean mockMode,
@@ -27,6 +33,7 @@ public final class ServiceNowDtos {
             String message) {
     }
 
+    /** Normalized representation of an incident record returned by ServiceNow REST APIs. */
     public record ServiceNowRemoteIncident(
             String sysId,
             String number,
@@ -68,11 +75,13 @@ public final class ServiceNowDtos {
             String updatedOn) {
     }
 
+    /** Page of remote ServiceNow incidents paired with the total count from {@code X-Total-Count}. */
     public record PagedRemoteIncidents(
             List<ServiceNowRemoteIncident> items,
             long totalCount) {
     }
 
+    /** ServiceNow {@code task_sla} record representing an attached SLA and its breach status. */
     public record ServiceNowSlaRecord(
             String sysId,
             String slaName,
@@ -82,6 +91,7 @@ public final class ServiceNowDtos {
             boolean breached) {
     }
 
+    /** ServiceNow {@code sys_journal_field} entry representing a comment or work note. */
     public record ServiceNowJournalEntry(
             String sysId,
             String elementId,
@@ -91,6 +101,7 @@ public final class ServiceNowDtos {
             String createdOn) {
     }
 
+    /** Compact summary returned for a ServiceNow record synchronization operation. */
     public record ServiceNowSyncResult(
             String sysId,
             String number,
@@ -98,6 +109,7 @@ public final class ServiceNowDtos {
             String updatedOn) {
     }
 
+    /** Inbound webhook payload emitted by ServiceNow business rules when an incident changes. */
     public record ServiceNowWebhookPayload(
             @JsonAlias("sys_id") String sysId,
             String number,
@@ -122,6 +134,7 @@ public final class ServiceNowDtos {
             @JsonAlias("comment_author") String commentAuthor) {
     }
 
+    /** Summary metrics from a ServiceNow poll-and-retry synchronization cycle. */
     public record ServiceNowSyncCycleResponse(
             int polledCount,
             int updatedCount,

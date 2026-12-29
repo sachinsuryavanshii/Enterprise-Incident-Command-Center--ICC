@@ -15,10 +15,12 @@ public class AuthController {
 
     private final AuthService authService;
 
+    /** Creates the authentication controller with the authentication service. */
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
 
+    /** Authenticates user credentials via ServiceNow and returns a JWT login response. */
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);

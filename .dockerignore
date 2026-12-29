@@ -1,0 +1,26 @@
+# Version control & IDE
+.git
+.gitignore
+.vscode
+.idea
+*.iml
+
+# Environment secrets (injected via Docker Compose / runtime env, never baked into images)
+.env
+.env.*
+**/.env
+**/.env.*
+!frontend/.env.example
+
+# Build outputs & local caches
+**/target/
+**/node_modules/
+**/dist/
+*.log
+
+# Documentation, Postman & helper assets not required during Docker image builds
+*.pdf
+*.md
+postman/
+servicenow/
+scripts/

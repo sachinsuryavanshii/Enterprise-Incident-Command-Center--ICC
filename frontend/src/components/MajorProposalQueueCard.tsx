@@ -35,6 +35,7 @@ interface ReviewTarget {
   reason?: string;
 }
 
+/** Displays pending Major Incident proposals for Major Incident Managers with approve and reject review dialogs. */
 export function MajorProposalQueueCard({
   title = 'Major Incident Proposals',
   showQueueLink = false,
@@ -60,6 +61,7 @@ export function MajorProposalQueueCard({
       unwrap(incidentApi.GET('/api/incidents/major-proposals', { params: { query: { page: 0, size: pageSize } } })),
   });
 
+  /** Invalidates proposal, major incident, incident, and dashboard query caches after a review decision. */
   const invalidateAll = () => {
     void queryClient.invalidateQueries({ queryKey: ['major-proposals'] });
     void queryClient.invalidateQueries({ queryKey: ['major-incidents'] });

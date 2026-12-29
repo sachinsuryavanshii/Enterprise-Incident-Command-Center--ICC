@@ -1,6 +1,6 @@
 # ServiceNow Setup & Update Set Guide (ICC Command)
 
-This guide documents all configuration, identities, schema extensions, assignment rules, SLAs, events, notifications, and workflow Business Rules configured directly inside ServiceNow (`https://dev483826.service-now.com`) so that ServiceNow is the single authoritative system of record for users, groups, roles, incidents, major incidents, problems, RCAs, and workflows.
+This guide documents all configuration, identities, schema extensions, assignment rules, SLAs, events, notifications, and workflow Business Rules configured directly inside ServiceNow (`https://dev488052.service-now.com`) so that ServiceNow is the single authoritative system of record for users, groups, roles, incidents, major incidents, problems, RCAs, and workflows.
 
 You can reproduce or verify the full ServiceNow configuration automatically with:
 
@@ -33,13 +33,13 @@ All 7 ICC users are created/managed in ServiceNow `sys_user` with `user_name = e
 
 | Group | Full Name | Email (`user_name`) | Effective ICC Roles | ServiceNow `sys_id` |
 |---|---|---|---|---|
-| `Application` | Vino Kumar | `vino.kumar@icc.com` | `itil` | `5ceac64e83745f10f6f75529feaad345` |
-| `Database` | Sachin Suryavanshi | `sachin.suryavanshi@icc.com` | `itil` | `08eac64e83745f10f6f75529feaad320` |
-| `Employee_ICC` | Rohan Mehta | `rohan.mehta@icc.com` | `sn_incident_read`, `catalog` | `e8eac64e83745f10f6f75529feaad35e` |
-| `Employee_ICC` | Ananya Iyer | `ananya.iyer@icc.com` | `sn_incident_read`, `catalog` | `b0eac64e83745f10f6f75529feaad36b` |
-| `Network` | Sai Vivek | `sai.vivek@icc.com` | `itil` | `77da864e83745f10f6f75529feaad3e2` |
-| `Service Desk` | Priya Nair | `priya.nair@icc.com` | `itil` | `23da864e83745f10f6f75529feaad3bd` |
-| `Administration_ICC` | Mohit Bali | `mohit.bali@icc.com` | `itil`, `major_incident_manager`, `problem_manager` | `87da864e83745f10f6f75529feaad396` |
+| `Application` | Vinod Kumar | `vinod@icc.com` | `itil` | `f11fbb16937cdb10c1433b277bba10be` |
+| `Database` | Sachin Suryavanshi | `sachin@icc.com` | `itil` | `043f7f16937cdb10c1433b277bba10fb` |
+| `Employee_ICC` | Rohan Mehta | `rohan@icc.com` | `sn_incident_read`, `catalog` | `213fbf16937cdb10c1433b277bba10c8` |
+| `Employee_ICC` | Ananya Iyer | `ananya@icc.com` | `sn_incident_read`, `catalog` | `193fbf16937cdb10c1433b277bba10bb` |
+| `Network` | Sai Vivek | `sai@icc.com` | `itil` | `232f7f16937cdb10c1433b277bba10aa` |
+| `Service Desk` | Priya Nair | `priya@icc.com` | `itil` | `762f7f16937cdb10c1433b277bba1036` |
+| `Administration_ICC` | Mohit Bali | `mohit@icc.com` | `itil`, `major_incident_manager`, `problem_manager` | `ee2f7f16937cdb10c1433b277bba1010` |
 
 ---
 
@@ -94,7 +94,7 @@ Added via `sys_dictionary` on `incident` and `problem` so all Major Incident & R
    - Uses ServiceNow native `ProblemModel` state progression (`101 New -> 102 Assess -> 103 Root Cause Analysis -> 104 Fix in Progress -> 106 Resolved -> 107 Closed`) and `problem_task` (`PTASK`) corrective actions (`151 New -> 152 Assess -> 154 Work in Progress -> 157 Closed`).
    - Root Cause Category choices (`Configuration`, `Hardware Failure`, `Software Bug`, `Capacity`, `Network`, `Human Error`, `Third-Party`) are stored in ServiceNow `sys_choice` on `problem.u_root_cause_category`.
    - `ICC Problem and RCA Workflow Guard` (`when=before`, `order=50` on `problem`) enforces strict forward transitions (`101 -> 102 -> 103 -> 104 -> 106 -> 107`), requires non-empty `cause_notes` before moving to `Fix in Progress (104)` / `Resolved (106)` / `Closed (107)`, requires all child `problem_task` records to have `state = 157 (Closed)` before moving to `Resolved (106)` or `Closed (107)`, and makes `Closed (107)` final.
-   - `ICC Problem Workflow` Scripted REST API (`sys_ws_definition`, base URI `/api/2316129/icc_problem`, operations `/problems/{sysId}/transition` and `/tasks/{sysId}/transition`) runs `GlideRecord.update()` natively inside ServiceNow so read-only `problem.state` / `problem_task.state` overrides and Data Policies integrate cleanly while triggering all Business Rules and returning exact workflow errors (`HTTP 409`).
+   - `ICC Problem Workflow` Scripted REST API (`sys_ws_definition`, base URI `/api/2320356/icc_problem`, operations `/problems/{sysId}/transition` and `/tasks/{sysId}/transition`) runs `GlideRecord.update()` natively inside ServiceNow so read-only `problem.state` / `problem_task.state` overrides and Data Policies integrate cleanly while triggering all Business Rules and returning exact workflow errors (`HTTP 409`).
 6. **SLA (`contract_sla` -> `task_sla`)**:
    - ServiceNow SLA engine attaches and tracks Response & Resolution SLAs automatically on incidents (`P1` 15m/1h, `P2` 1h/8h, etc.); Spring Boot reads live `task_sla` metrics via Table API.
 7. **Events, Notifications & Webhook Sync (`sysevent_register`, `sysevent_email_action`, `sys_script`)**:

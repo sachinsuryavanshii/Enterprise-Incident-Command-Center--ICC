@@ -19,6 +19,7 @@ const LOGIN_PATH = '/api/auth/login';
 
 /** Runs for every request of every client. */
 const common: Middleware = {
+  /** Attaches the bearer token (when signed in) and a unique X-Correlation-Id header to each request. */
   onRequest({ request }) {
     const token = session.getToken();
     if (token) {
@@ -28,6 +29,7 @@ const common: Middleware = {
     request.headers.set('X-Correlation-Id', crypto.randomUUID());
     return request;
   },
+  /** Triggers unauthorized session cleanup when a non-login request responds with HTTP 401. */
   onResponse({ request, response }) {
     // 401 on any call except the login itself means the token is missing or expired.
     if (response.status === 401 && !request.url.endsWith(LOGIN_PATH)) {
@@ -37,6 +39,7 @@ const common: Middleware = {
   },
 };
 
+/** Creates a typed openapi-fetch client configured with API_BASE_URL and shared middleware. */
 function make<P extends object>() {
   const client = createClient<P>({ baseUrl: API_BASE_URL });
   client.use(common);

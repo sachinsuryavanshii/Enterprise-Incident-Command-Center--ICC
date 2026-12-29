@@ -17,15 +17,18 @@ public class UserController {
 
     private final UserService userService;
 
+    /** Creates the user controller with the user service. */
     public UserController(UserService userService) {
         this.userService = userService;
     }
 
+    /** Returns the full directory profile for the currently authenticated caller. */
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal JwtClaims claims) {
         return userService.getMe(claims);
     }
 
+    /** Lists summary profiles for all active users in the directory. */
     @GetMapping
     public List<UserSummaryResponse> list() {
         return userService.listUsers();

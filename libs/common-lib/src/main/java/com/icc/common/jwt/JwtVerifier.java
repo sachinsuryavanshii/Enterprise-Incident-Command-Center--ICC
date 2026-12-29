@@ -19,10 +19,16 @@ public class JwtVerifier {
 
     private final SecretKey key;
 
+    /**
+     * Initializes the HMAC-SHA verifier using the given JWT signing secret.
+     */
     public JwtVerifier(String secret) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Verifies the JWT signature and extracts ServiceNow claims, throwing {@link InvalidTokenException} if invalid or incomplete.
+     */
     public JwtClaims verify(String token) {
         try {
             Claims claims = Jwts.parser()
@@ -77,6 +83,9 @@ public class JwtVerifier {
         }
     }
 
+    /**
+     * Converts a raw claim collection into an immutable list of trimmed non-blank strings.
+     */
     private static List<String> extractStringList(Object raw) {
         if (!(raw instanceof Collection<?> collection)) {
             return List.of();

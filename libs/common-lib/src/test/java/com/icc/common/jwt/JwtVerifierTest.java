@@ -22,6 +22,9 @@ class JwtVerifierTest {
 
     private final JwtVerifier verifier = new JwtVerifier(SECRET);
 
+    /**
+     * Builds a signed test JWT with optional group and role claims and the specified expiration timestamp.
+     */
     private String token(String secret, String subject, String group, String groupSysId,
                          List<String> groups, List<String> roles, Date expiry) {
         JwtBuilder builder = Jwts.builder()
@@ -46,10 +49,16 @@ class JwtVerifierTest {
         return builder.compact();
     }
 
+    /**
+     * Returns a {@link Date} one hour in the future.
+     */
     private Date inOneHour() {
         return new Date(System.currentTimeMillis() + 3_600_000);
     }
 
+    /**
+     * Verifies a valid ITIL engineer token decodes into {@link JwtClaims} with expected ServiceNow attributes.
+     */
     @Test
     void validToken_returnsClaimsWithServiceNowSysIds() {
         String token = token(SECRET, "77da864e83745f10f6f75529feaad3e2", "Network",
@@ -70,6 +79,9 @@ class JwtVerifierTest {
         assertFalse(claims.isEmployee());
     }
 
+    /**
+     * Verifies an admin token populates all roles and satisfies {@code isAdmin()}.
+     */
     @Test
     void adminToken_recognizesMultipleRoles() {
         String token = token(SECRET, "87da864e83745f10f6f75529feaad396", "Administration_ICC",
@@ -83,6 +95,9 @@ class JwtVerifierTest {
         assertTrue(claims.hasRole("problem_manager"));
     }
 
+    /**
+     * Verifies an employee token without the {@code itil} role is classified as an employee.
+     */
     @Test
     void employeeToken_hasEmployeePermissions() {
         String token = token(SECRET, "e8eac64e83745f10f6f75529feaad35e", "Employee_ICC",
@@ -96,6 +111,9 @@ class JwtVerifierTest {
         assertTrue(claims.hasRole("catalog"));
     }
 
+    /**
+     * Verifies tokens lacking group claims are rejected with {@link InvalidTokenException}.
+     */
     @Test
     void missingGroups_isRejectedByGuideline7() {
         String token = token(SECRET, "77da864e83745f10f6f75529feaad3e2", null, null,
@@ -104,6 +122,9 @@ class JwtVerifierTest {
         assertThrows(InvalidTokenException.class, () -> verifier.verify(token));
     }
 
+    /**
+     * Verifies tokens lacking role claims are rejected with {@link InvalidTokenException}.
+     */
     @Test
     void missingRoles_isRejected() {
         String token = token(SECRET, "77da864e83745f10f6f75529feaad3e2", "Network",
@@ -112,6 +133,9 @@ class JwtVerifierTest {
         assertThrows(InvalidTokenException.class, () -> verifier.verify(token));
     }
 
+    /**
+     * Verifies expired tokens are rejected with {@link InvalidTokenException}.
+     */
     @Test
     void expiredToken_isRejected() {
         String token = token(SECRET, "87da864e83745f10f6f75529feaad396", "Administration_ICC", null,
@@ -120,6 +144,9 @@ class JwtVerifierTest {
         assertThrows(InvalidTokenException.class, () -> verifier.verify(token));
     }
 
+    /**
+     * Verifies tokens with tampered payload segments fail signature validation.
+     */
     @Test
     void forgedToken_isRejected() {
         String employee = token(SECRET, "e8eac64e83745f10f6f75529feaad35e", "Employee_ICC",
@@ -133,6 +160,9 @@ class JwtVerifierTest {
         assertThrows(InvalidTokenException.class, () -> verifier.verify(e[0] + "." + a[1] + "." + e[2]));
     }
 
+    /**
+     * Verifies tokens signed with a different HMAC secret are rejected.
+     */
     @Test
     void tokenSignedWithOtherSecret_isRejected() {
         String token = token(OTHER_SECRET, "87da864e83745f10f6f75529feaad396", "Administration_ICC",
@@ -141,12 +171,18 @@ class JwtVerifierTest {
         assertThrows(InvalidTokenException.class, () -> verifier.verify(token));
     }
 
+    /**
+     * Verifies malformed and empty token strings throw {@link InvalidTokenException}.
+     */
     @Test
     void garbageAndEmptyTokens_areRejected() {
         assertThrows(InvalidTokenException.class, () -> verifier.verify("not-a-token"));
         assertThrows(InvalidTokenException.class, () -> verifier.verify(""));
     }
 
+    /**
+     * Verifies constructing {@link JwtVerifier} with a weak secret throws {@link WeakKeyException}.
+     */
     @Test
     void shortSecret_failsAtStartup() {
         assertThrows(WeakKeyException.class, () -> new JwtVerifier("short"));

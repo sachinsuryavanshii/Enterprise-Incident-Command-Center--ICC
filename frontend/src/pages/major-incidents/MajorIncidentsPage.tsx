@@ -32,6 +32,7 @@ import { MajorProposalQueueCard } from '../../components/MajorProposalQueueCard'
 import { MajorIncidentStatusChip, SyncStatusChip } from '../../components/StatusChips';
 import { formatDateTime } from '../../utils/format';
 
+/** Displays Major Incident command records, pending proposal reviews, and the P1 declaration dialog. */
 export function MajorIncidentsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();

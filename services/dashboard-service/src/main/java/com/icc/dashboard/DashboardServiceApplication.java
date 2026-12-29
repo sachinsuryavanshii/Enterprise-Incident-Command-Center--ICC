@@ -12,6 +12,9 @@ import org.springframework.context.annotation.Import;
 @EnableFeignClients(basePackages = "com.icc.dashboard.client")
 public class DashboardServiceApplication {
 
+    /**
+     * Starts the dashboard service Spring Boot application.
+     */
     public static void main(String[] args) {
         SpringApplication.run(DashboardServiceApplication.class, args);
     }

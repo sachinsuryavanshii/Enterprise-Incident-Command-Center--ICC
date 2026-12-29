@@ -14,10 +14,12 @@ public class InternalProblemController {
 
     private final ProblemService service;
 
+    /** Creates the internal controller backed by {@link ProblemService}. */
     public InternalProblemController(ProblemService service) {
         this.service = service;
     }
 
+    /** Returns aggregate counts of open Problems and corrective action tasks. */
     @GetMapping("/stats")
     @PreAuthorize("hasAuthority('GROUP_Administration_ICC')")
     public ProblemStatsResponse stats() {

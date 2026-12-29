@@ -13,10 +13,12 @@ public class UserPreferenceService {
 
     private final UserPreferenceRepository repository;
 
+    /** Creates the user preference service with the preference repository. */
     public UserPreferenceService(UserPreferenceRepository repository) {
         this.repository = repository;
     }
 
+    /** Returns persisted preferences for the caller, or default settings if none are saved. */
     @Transactional(readOnly = true)
     public UserPreferenceResponse getForUser(JwtClaims caller) {
         return repository.findById(caller.userSysId())
@@ -24,6 +26,7 @@ public class UserPreferenceService {
                 .orElseGet(() -> new UserPreferenceResponse(caller.userSysId(), null, 10, false, null));
     }
 
+    /** Applies non-null preference fields for the caller and persists the updated entity. */
     @Transactional
     public UserPreferenceResponse updateForUser(JwtClaims caller, UpdatePreferenceRequest request) {
         UserPreference pref = repository.findById(caller.userSysId())
@@ -36,6 +39,7 @@ public class UserPreferenceService {
         return toResponse(repository.save(pref));
     }
 
+    /** Converts a {@link UserPreference} entity to a {@link UserPreferenceResponse} DTO. */
     private static UserPreferenceResponse toResponse(UserPreference pref) {
         return new UserPreferenceResponse(pref.getUserSysId(), pref.getDefaultDashboard(),
                 pref.getRefreshIntervalSeconds(), pref.isCompactMode(), pref.getUpdatedAt());

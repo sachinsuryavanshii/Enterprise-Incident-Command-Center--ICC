@@ -13,14 +13,23 @@ import com.icc.common.error.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Writes standardized JSON {@link ErrorResponse} payloads directly to HTTP servlet responses.
+ */
 public class ErrorResponseWriter {
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * Creates a writer backed by the given Jackson {@link ObjectMapper}.
+     */
     public ErrorResponseWriter(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Sets the HTTP status and JSON content type on the response and serializes an {@link ErrorResponse}.
+     */
     public void write(HttpServletRequest request, HttpServletResponse response,
                       ErrorCode code, String message) throws IOException {
         ErrorResponse body = ErrorResponse.of(code, message, request.getRequestURI(),

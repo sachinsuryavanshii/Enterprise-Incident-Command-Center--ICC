@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: icc
+  labels:
+    app: api-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      initContainers:
+        - name: wait-for-deps
+          image: icc-eureka-server:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - 'until curl -fsS http://eureka-server:8761/actuator/health >/dev/null; do echo "waiting for eureka"; sleep 3; done'
+      containers:
+        - name: api-gateway
+          image: icc-api-gateway:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: icc-config
+            - secretRef:
+                name: icc-secrets
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms48m -Xmx160m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+          ports:
+            - containerPort: 8080
+              name: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              cpu: 1000m
+              memory: 320Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 4
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: icc
+  labels:
+    app: api-gateway
+spec:
+  type: LoadBalancer
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080
+      name: http

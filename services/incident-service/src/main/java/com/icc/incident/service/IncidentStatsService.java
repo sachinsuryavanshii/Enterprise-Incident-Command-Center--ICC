@@ -30,10 +30,23 @@ public class IncidentStatsService {
 
     private final ServiceNowClient client;
 
+    /**
+     * Creates an incident statistics service backed by the ServiceNow REST client.
+     *
+     * @param client ServiceNow REST client
+     */
     public IncidentStatsService(ServiceNowClient client) {
         this.client = client;
     }
 
+    /**
+     * Computes caller-scoped incident summary counts and breakdowns from live ServiceNow incidents.
+     *
+     * @param scopeText requested scope ({@code mine} or {@code team})
+     * @param caller authenticated caller claims
+     * @return caller-scoped dashboard summary metrics
+     * @throws ForbiddenException if an employee requests a scope other than {@code mine}
+     */
     public CallerSummaryResponse summaryForCaller(String scopeText, JwtClaims caller) {
         String scope = scopeText == null ? "mine" : scopeText.trim().toLowerCase();
         if (caller.isEmployee() && !"mine".equals(scope)) {
@@ -86,10 +99,23 @@ public class IncidentStatsService {
                 resolvedCount, highPriorityCount, byState, byPriority, LocalDateTime.now());
     }
 
+    /**
+     * Computes global incident KPIs and daily created/resolved series ending on today's date.
+     *
+     * @param days number of trailing days to include
+     * @return aggregated incident statistics
+     */
     public IncidentStatsResponse stats(int days) {
         return stats(days, LocalDate.now());
     }
 
+    /**
+     * Computes global incident KPIs and daily created/resolved series ending on {@code today}.
+     *
+     * @param days number of trailing days to include
+     * @param today inclusive end date for daily counts
+     * @return aggregated incident statistics
+     */
     public IncidentStatsResponse stats(int days, LocalDate today) {
         PagedRemoteIncidents page = client.queryIncidents("ORDERBYDESCsys_updated_on", 0, 200);
         List<ServiceNowRemoteIncident> items = page.items();
@@ -142,6 +168,12 @@ public class IncidentStatsService {
                 byState, byPriority, daily, LocalDateTime.now());
     }
 
+    /**
+     * Parses a ServiceNow UTC timestamp string into a local calendar date, returning {@code null} on invalid input.
+     *
+     * @param snUtc ServiceNow UTC timestamp string ({@code yyyy-MM-dd HH:mm:ss})
+     * @return converted local date or {@code null}
+     */
     private static LocalDate parseDate(String snUtc) {
         if (snUtc == null || snUtc.isBlank()) {
             return null;
@@ -156,6 +188,13 @@ public class IncidentStatsService {
         }
     }
 
+    /**
+     * Parses an integer from text, returning {@code fallback} when parsing fails.
+     *
+     * @param text numeric string to parse
+     * @param fallback default value returned if parsing fails
+     * @return parsed integer or fallback
+     */
     private static int parseInt(String text, int fallback) {
         try {
             return Integer.parseInt(text.trim());

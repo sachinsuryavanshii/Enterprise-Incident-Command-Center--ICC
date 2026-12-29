@@ -25,6 +25,9 @@ class FeignExceptionHandlerTest {
 
     private MockMvc mockMvc;
 
+    /**
+     * Sets up standalone MockMvc with both {@link GlobalExceptionHandler} and {@link FeignExceptionHandler}.
+     */
     @BeforeEach
     void setUp() {
         // Both advices are registered, as in a real service: the Feign one must win over the catch-all.
@@ -33,6 +36,9 @@ class FeignExceptionHandlerTest {
                 .build();
     }
 
+    /**
+     * Verifies a downstream 404 {@link FeignException} maps to HTTP 404 NOT_FOUND.
+     */
     @Test
     void downstream404_becomes404() throws Exception {
         mockMvc.perform(get("/test/feign/404"))
@@ -40,6 +46,9 @@ class FeignExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
+    /**
+     * Verifies a downstream 409 {@link FeignException} maps to HTTP 409 CONFLICT.
+     */
     @Test
     void downstream409_becomes409() throws Exception {
         mockMvc.perform(get("/test/feign/409"))
@@ -47,6 +56,9 @@ class FeignExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
 
+    /**
+     * Verifies a downstream 500 {@link FeignException} maps to HTTP 503 SERVICE_UNAVAILABLE.
+     */
     @Test
     void downstream500_becomes503_notA500() throws Exception {
         mockMvc.perform(get("/test/feign/500"))
@@ -54,6 +66,9 @@ class FeignExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
     }
 
+    /**
+     * Verifies an open circuit breaker exception maps to HTTP 503 SERVICE_UNAVAILABLE.
+     */
     @Test
     void openCircuitBreaker_becomes503_notA500() throws Exception {
         mockMvc.perform(get("/test/open-circuit"))
@@ -64,11 +79,17 @@ class FeignExceptionHandlerTest {
     @RestController
     public static class TestController {
 
+        /**
+         * Simulates an open Feign circuit breaker by throwing {@link NoFallbackAvailableException}.
+         */
         @GetMapping("/test/open-circuit")
         public String openCircuit() {
             throw new NoFallbackAvailableException("No fallback available.", new IllegalStateException("open"));
         }
 
+        /**
+         * Simulates a downstream Feign error response with the given HTTP status code.
+         */
         @GetMapping("/test/feign/{status}")
         public String fail(@PathVariable("status") int status) {
             Request request = Request.create(Request.HttpMethod.GET, "http://other-service/x", Map.of(),

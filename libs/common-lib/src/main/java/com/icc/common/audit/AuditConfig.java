@@ -10,6 +10,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AuditConfig {
 
+    /**
+     * Creates the shared {@link AuditService} bean backed by the given repository.
+     */
     @Bean
     public AuditService auditService(AuditEventRepository repository) {
         return new AuditService(repository);

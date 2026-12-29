@@ -24,15 +24,24 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Import(FeignExceptionHandler.class)
 public class FeignForwardingConfig {
 
+    /**
+     * Creates the Feign {@link RequestInterceptor} bean that forwards caller credentials and correlation IDs.
+     */
     @Bean
     public RequestInterceptor callerContextInterceptor(@Value("${JWT_SECRET:}") String jwtSecret) {
         return forwardCallerContext(jwtSecret);
     }
 
+    /**
+     * Creates a {@link RequestInterceptor} that forwards caller authorization and correlation headers without an internal service key.
+     */
     public RequestInterceptor forwardCallerContext() {
         return forwardCallerContext("");
     }
 
+    /**
+     * Creates a {@link RequestInterceptor} that forwards authorization and correlation headers, falling back to an internal key for {@code /internal/} endpoints.
+     */
     public RequestInterceptor forwardCallerContext(String jwtSecret) {
         String internalKey = InternalServiceAuth.deriveKey(jwtSecret);
         return template -> {

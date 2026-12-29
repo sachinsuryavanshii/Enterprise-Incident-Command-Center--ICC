@@ -8,8 +8,10 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Unit tests for {@link ServiceNowClient} state mapping helpers and mock-mode incident creation. */
 class ServiceNowClientTest {
 
+    /** Verifies bidirectional translation between ICC state names and ServiceNow numeric codes. */
     @Test
     void stateMappings_translateCleanlyBetweenIccAndServiceNow() {
         assertEquals("1", ServiceNowClient.toServiceNowState("NEW"));
@@ -26,6 +28,7 @@ class ServiceNowClientTest {
         assertEquals("CANCELLED", ServiceNowClient.toNormalizedStateName("8"));
     }
 
+    /** Verifies mock-mode incident creation calculates priority and mock subcategory lookups succeed. */
     @Test
     void mockCreateIncident_returnsMappedServiceNowRecord() {
         ServiceNowProperties props = new ServiceNowProperties();

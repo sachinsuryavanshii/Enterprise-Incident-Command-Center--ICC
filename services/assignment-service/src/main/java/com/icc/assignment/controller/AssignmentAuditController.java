@@ -15,10 +15,12 @@ public class AssignmentAuditController {
 
     private final AuditService auditService;
 
+    /** Creates the audit controller with the shared audit service. */
     public AssignmentAuditController(AuditService auditService) {
         this.auditService = auditService;
     }
 
+    /** Returns a paginated list of assignment and authentication audit events for administrators. */
     @GetMapping("/api/assignment/audit")
     @PreAuthorize("hasAuthority('GROUP_Administration_ICC')")
     public PageResponse<AuditEventResponse> audit(@RequestParam(defaultValue = "0") @Min(0) int page,

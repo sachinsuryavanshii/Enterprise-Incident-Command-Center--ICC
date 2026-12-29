@@ -15,6 +15,7 @@ class TokenServiceTest {
 
     private static final String SECRET = "assignment-token-test-secret-1234567890";
 
+    /** Verifies generated JWTs preserve ServiceNow user/group sys_ids, group names, and roles. */
     @Test
     void createdToken_carriesServiceNowSysIdsGroupsAndRoles() {
         TokenService tokenService = new TokenService(SECRET, 60);

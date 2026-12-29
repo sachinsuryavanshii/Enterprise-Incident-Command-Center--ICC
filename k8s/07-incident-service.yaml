@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incident-service
+  namespace: icc
+  labels:
+    app: incident-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: incident-service
+  template:
+    metadata:
+      labels:
+        app: incident-service
+    spec:
+      initContainers:
+        - name: wait-for-deps
+          image: icc-eureka-server:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - 'until nc -z mysql 3306 && curl -fsS http://eureka-server:8761/actuator/health >/dev/null; do echo "waiting for mysql & eureka"; sleep 3; done'
+      containers:
+        - name: incident-service
+          image: icc-incident-service:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: icc-config
+            - secretRef:
+                name: icc-secrets
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms64m -Xmx224m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+          ports:
+            - containerPort: 8086
+              name: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 224Mi
+            limits:
+              cpu: 1000m
+              memory: 448Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8086
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8086
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: 8086
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 4
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: incident-service
+  namespace: icc
+  labels:
+    app: incident-service
+spec:
+  type: ClusterIP
+  selector:
+    app: incident-service
+  ports:
+    - port: 8086
+      targetPort: 8086
+      name: http

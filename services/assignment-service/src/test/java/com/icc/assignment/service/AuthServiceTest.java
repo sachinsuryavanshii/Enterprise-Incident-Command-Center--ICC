@@ -34,11 +34,13 @@ class AuthServiceTest {
 
     private AuthService authService;
 
+    /** Initializes {@link AuthService} with mocked ServiceNow, token, and audit dependencies. */
     @BeforeEach
     void setUp() {
         authService = new AuthService(identityClient, tokenService, auditService);
     }
 
+    /** Verifies valid ServiceNow credentials issue a JWT and record a {@code LOGIN_SUCCESS} audit event. */
     @Test
     void login_validCredentialsAgainstServiceNow_issuesJwtAndAudits() {
         SnGroupRecord net = new SnGroupRecord("sn-g-2", "Network", "Network team", List.of("itil"), true);
@@ -58,6 +60,7 @@ class AuthServiceTest {
                 "Authenticated against ServiceNow; groups=[Network]");
     }
 
+    /** Verifies failed authentication throws {@link InvalidCredentialsException} and audits {@code LOGIN_FAILED}. */
     @Test
     void login_wrongPassword_throws401AndAuditsFailure() {
         when(identityClient.authenticateAndFetchUser("sai.vivek@icc.com", "bad"))
@@ -69,6 +72,7 @@ class AuthServiceTest {
                 "Invalid ServiceNow credentials or inactive account");
     }
 
+    /** Verifies users with no ServiceNow group are rejected with {@link ForbiddenException} and audited. */
     @Test
     void login_userWithoutGroup_isRejectedByGuideline7() {
         SnUserRecord orphan = new SnUserRecord("sn-u-9", "orphan@icc.com", "orphan@icc.com",
@@ -82,6 +86,7 @@ class AuthServiceTest {
                 "User orphan@icc.com has no group in ServiceNow");
     }
 
+    /** Verifies users whose groups lack roles are rejected with {@link ForbiddenException} and audited. */
     @Test
     void login_userWhoseGroupHasNoRoles_isRejectedByGuideline7() {
         SnGroupRecord emptyRoleGroup = new SnGroupRecord("sn-g-9", "Empty_Group", "No roles", List.of(), true);

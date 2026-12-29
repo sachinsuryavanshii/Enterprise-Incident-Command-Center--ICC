@@ -12,6 +12,9 @@ import java.util.List;
 @Configuration
 public class GatewayCorsConfig {
 
+    /**
+     * Configures CORS rules allowing the configured frontend origin, standard HTTP methods, and auth or correlation headers.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${icc.cors.allowed-origin}") String allowedOrigin) {

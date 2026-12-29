@@ -49,6 +49,10 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for {@link IncidentService} verifying routing delegation, subcategory rules,
+ * RBAC isolation, incident reopening, and Major Incident proposal workflows.
+ */
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
 
@@ -85,21 +89,25 @@ class IncidentServiceTest {
             "Administration_ICC", "sn-g-admin", List.of("Administration_ICC"), List.of("sn-g-admin"),
             List.of("itil", "major_incident_manager", "problem_manager"));
 
+    /** Initializes {@link IncidentService} with mocked ServiceNow, sync, directory, and audit collaborators. */
     @BeforeEach
     void setUp() {
         service = new IncidentService(client, syncService, mappingRepository, assignmentClient,
                 majorIncidentSyncClient, auditService);
     }
 
+    /** Creates a default {@code New} incident fixture with the {@code vpn} subcategory. */
     private ServiceNowRemoteIncident remote(String groupSysId, String groupName, String callerSysId) {
         return remote(groupSysId, groupName, callerSysId, "vpn", "VPN");
     }
 
+    /** Creates a {@code New} incident fixture with explicit group, caller, and subcategory metadata. */
     private ServiceNowRemoteIncident remote(String groupSysId, String groupName, String callerSysId,
                                             String subcategory, String subcategoryLabel) {
         return remoteWithState("1", "New", groupSysId, groupName, callerSysId, subcategory, subcategoryLabel);
     }
 
+    /** Creates an incident fixture with the given ServiceNow state and empty Major Incident fields. */
     private ServiceNowRemoteIncident remoteWithState(String state, String stateLabel, String groupSysId,
                                                      String groupName, String callerSysId,
                                                      String subcategory, String subcategoryLabel) {
@@ -107,6 +115,7 @@ class IncidentServiceTest {
                 subcategory, subcategoryLabel, "", "", "", "", "", "", "", "", "");
     }
 
+    /** Creates a full incident fixture including assignee and Major Incident proposal/review metadata. */
     private ServiceNowRemoteIncident remoteWithMi(String state, String stateLabel, String groupSysId,
                                                   String groupName, String assignedToSysId, String assignedToName,
                                                   String callerSysId, String subcategory, String subcategoryLabel,
@@ -121,6 +130,7 @@ class IncidentServiceTest {
                 "2026-11-28 09:00:00", "", "", "2026-11-28 09:00:00");
     }
 
+    /** Verifies creation omits local priority/assignment_group so ServiceNow computes them. */
     @Test
     void create_delegatesRoutingAndPriorityToServiceNowWithoutLocalAssignment() {
         ServiceNowRemoteIncident created = remote("sn-g-net", "Network", "sn-u-rohan");
@@ -149,6 +159,7 @@ class IncidentServiceTest {
         assertFalse(payloadCaptor.getValue().containsKey("assignment_group"));
     }
 
+    /** Verifies create rejects missing mandatory subcategories and unknown subcategory values. */
     @Test
     void create_enforcesMandatoryAndValidSubcategoryFromServiceNow() {
         when(client.resolveCategoryValue("network")).thenReturn("network");
@@ -162,6 +173,7 @@ class IncidentServiceTest {
                 employeeRohan));
     }
 
+    /** Verifies changing category clears an incompatible previous subcategory on patch. */
     @Test
     void update_validatesSubcategoryAndClearsStaleSubcategoryWhenCategoryChanges() {
         ServiceNowRemoteIncident existing = remote("sn-g-net", "Network", "sn-u-rohan", "vpn", "VPN");
@@ -192,6 +204,7 @@ class IncidentServiceTest {
         assertEquals("", patchCaptor.getValue().get("subcategory"));
     }
 
+    /** Verifies list builds the expected ServiceNow encoded query for category and subcategory filters. */
     @Test
     void list_appliesCategoryAndSubcategoryFiltersToServiceNowQuery() {
         when(client.resolveCategoryValue("network")).thenReturn("network");
@@ -202,6 +215,7 @@ class IncidentServiceTest {
         assertEquals(0, page.total());
     }
 
+    /** Verifies employees cannot view others' incidents and see only public comments on their own. */
     @Test
     void get_employeeCannotViewAnotherEmployeesIncident_andWorkNotesFiltered() {
         ServiceNowRemoteIncident inc = remote("sn-g-net", "Network", "sn-u-rohan");
@@ -221,6 +235,7 @@ class IncidentServiceTest {
         assertEquals("Public reply", rohanDetail.comments().get(0).body());
     }
 
+    /** Verifies ITIL engineers in other assignment groups are denied access to view, comment, or list all. */
     @Test
     void itilGroupIsolation_preventsOtherGroupEngineerFromViewingOrModifying() {
         ServiceNowRemoteIncident inc = remote("sn-g-net", "Network", "sn-u-rohan");
@@ -233,6 +248,7 @@ class IncidentServiceTest {
                 () -> service.list("all", null, null, null, null, 0, 20, itilSai));
     }
 
+    /** Verifies reopening a resolved incident sets state to In Progress and posts a public reopen comment. */
     @Test
     void reopen_resolvedIncidentTransitionsToInProgressWithReason() {
         ServiceNowRemoteIncident resolved = remoteWithState("6", "Resolved", "sn-g-net", "Network", "sn-u-rohan", "vpn", "VPN");
@@ -257,6 +273,7 @@ class IncidentServiceTest {
         assertEquals("Reopened in ICC by Sai Vivek: Tunnel dropped again", patchCaptor.getValue().get("comments"));
     }
 
+    /** Verifies reopen enforces non-blank reasons, group/admin permissions, and Resolved-only transitions. */
     @Test
     void reopen_enforcesRoleGroupAndValidStateTransitions() {
         assertThrows(BadRequestException.class,
@@ -291,6 +308,7 @@ class IncidentServiceTest {
         assertEquals("IN_PROGRESS", adminResp.state());
     }
 
+    /** Verifies allowedActions exposes REOPEN/CLOSE only when Resolved and limits Closed incidents to PULL. */
     @Test
     void allowedActions_exposesReopenOnlyInResolvedAndHidesActionsWhenClosed() {
         ServiceNowRemoteIncident resolved = remoteWithState("6", "Resolved", "sn-g-net", "Network", "sn-u-rohan", "vpn", "VPN");
@@ -311,6 +329,7 @@ class IncidentServiceTest {
         assertEquals(List.of("PULL"), closedDetail.incident().allowedActions());
     }
 
+    /** Verifies the assigned ITIL engineer can propose a Major Incident across groups while others are blocked. */
     @Test
     void proposeMajor_allowsAssignedItilEngineerAcrossAnyGroupAndRecordsWorkNoteAndAudit() {
         // Assign a Network-group incident to Database ITIL engineer Sachin -> Sachin must still be allowed to propose
@@ -344,6 +363,7 @@ class IncidentServiceTest {
                 "INC0010014", new ProposeMajorIncidentRequest("Me too"), employeeRohan));
     }
 
+    /** Verifies proposeMajor rejects incidents that are not In Progress or already have a Major Incident state. */
     @Test
     void proposeMajor_rejectsNewOrAlreadyProposedOrAlreadyDeclared() {
         ServiceNowRemoteIncident newInc = remoteWithMi("1", "New", "sn-g-net", "Network", "sn-u-sai", "Sai Vivek",
@@ -360,6 +380,7 @@ class IncidentServiceTest {
                 "INC0010014", new ProposeMajorIncidentRequest("Another reason"), itilSai));
     }
 
+    /** Verifies MIM role enforcement, self-approval prevention, sync callback, and rejection handling. */
     @Test
     void approveAndRejectMajorProposal_enforcesRoleSelfApprovalBanAndSyncs() {
         ServiceNowRemoteIncident proposedByMohit = remoteWithMi(

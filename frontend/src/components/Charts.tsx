@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 
+/** Displays a summary KPI card with a left accent stripe, label, formatted value, optional subtitle, and icon. */
 export function KpiCard({
   label,
   value,
@@ -68,6 +69,7 @@ export interface TrendPoint {
   resolved: number;
 }
 
+/** Renders an interactive SVG area chart comparing daily created and resolved incident counts. */
 export function TrendAreaChart({ data }: { data: TrendPoint[] }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
@@ -91,8 +93,10 @@ export function TrendAreaChart({ data }: { data: TrendPoint[] }) {
   const maxVal = Math.max(4, ...data.flatMap((d) => [d.created, d.resolved]));
   const yMax = Math.ceil(maxVal * 1.15);
 
+  /** Converts a data point index to its horizontal SVG coordinate. */
   const xFor = (i: number) =>
     data.length === 1 ? padL + innerW / 2 : padL + (i / (data.length - 1)) * innerW;
+  /** Converts a numeric count to its vertical SVG coordinate. */
   const yFor = (v: number) => padT + innerH - (v / yMax) * innerH;
 
   const createdPoints = data.map((d, i) => `${xFor(i)},${yFor(d.created)}`).join(' ');
@@ -188,6 +192,7 @@ export interface BarItem {
   color: string;
 }
 
+/** Renders proportional horizontal progress bars with item values and percentage shares. */
 export function HorizontalBarChart({ items }: { items: BarItem[] }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   const total = items.reduce((acc, i) => acc + i.value, 0);
@@ -225,6 +230,7 @@ export function HorizontalBarChart({ items }: { items: BarItem[] }) {
   );
 }
 
+/** Renders an SVG donut chart with a centered total count and side legend. */
 export function PriorityDonutChart({ items }: { items: BarItem[] }) {
   const total = items.reduce((acc, i) => acc + i.value, 0);
   const size = 160;

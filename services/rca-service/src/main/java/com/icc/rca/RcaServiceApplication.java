@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+/** Spring Boot entry point for the Problem and Root Cause Analysis (RCA) service. */
 @SpringBootApplication
 @EnableScheduling
 @Import({CommonConfig.class, AuditConfig.class})
@@ -21,6 +22,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableJpaRepositories({"com.icc.rca.repository", "com.icc.common.audit"})
 public class RcaServiceApplication {
 
+    /** Starts the RCA Service Spring Boot application context. */
     public static void main(String[] args) {
         SpringApplication.run(RcaServiceApplication.class, args);
     }

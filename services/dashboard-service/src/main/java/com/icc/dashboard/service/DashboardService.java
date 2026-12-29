@@ -43,6 +43,9 @@ public class DashboardService {
     private final CircuitBreakerFactory<?, ?> circuitBreakers;
     private final Executor executor;
 
+    /**
+     * Creates the dashboard service with downstream Feign clients, circuit breaker factory, and executor.
+     */
     public DashboardService(IncidentStatsClient incidentClient, MajorIncidentStatsClient majorIncidentClient,
                             RcaStatsClient rcaClient, CircuitBreakerFactory<?, ?> circuitBreakers,
                             @Qualifier("dashboardExecutor") Executor executor) {
@@ -53,6 +56,9 @@ public class DashboardService {
         this.executor = executor;
     }
 
+    /**
+     * Concurrently fetches summary metrics from all downstream services, reporting failed services in {@code unavailable}.
+     */
     public DashboardSummaryResponse summary(String authorization, String correlationId) {
         CompletableFuture<Optional<IncidentStats>> incidents = async("incidents",
                 () -> incidentClient.stats(SUMMARY_DAYS, authorization, correlationId));
@@ -85,6 +91,9 @@ public class DashboardService {
                 LocalDateTime.now());
     }
 
+    /**
+     * Validates the lookback window (7 or 30 days) and fetches daily incident trend counts via a circuit breaker.
+     */
     public TrendsResponse trends(int days, String authorization, String correlationId) {
         if (!ALLOWED_TREND_DAYS.contains(days)) {
             throw new BadRequestException("days must be 7 or 30");
@@ -101,6 +110,9 @@ public class DashboardService {
                 .toList());
     }
 
+    /**
+     * Runs a downstream stats supplier asynchronously inside a named circuit breaker, returning empty on failure.
+     */
     private <T> CompletableFuture<Optional<T>> async(String name, Supplier<T> call) {
         return CompletableFuture.supplyAsync(
                 () -> Optional.ofNullable(circuitBreakers.create(name).run(call, failure -> {

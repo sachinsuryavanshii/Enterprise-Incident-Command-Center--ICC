@@ -2,6 +2,7 @@ package com.icc.assignment.dto;
 
 import java.util.List;
 
+/** Full user profile including ServiceNow identifiers, group memberships, and effective roles. */
 public record UserResponse(
         String id,
         String username,

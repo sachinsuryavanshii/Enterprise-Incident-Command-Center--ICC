@@ -26,9 +26,11 @@ resilience4j:
         timeout-duration: 15s
 
 eureka:
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP_ADDRESS:false}
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
 
 management:
   endpoints:

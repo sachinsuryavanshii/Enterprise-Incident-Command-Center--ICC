@@ -36,6 +36,7 @@ import {
 import { CreateIncidentDialog } from './CreateIncidentDialog';
 import { formatDateTime } from '../../utils/format';
 
+/** Displays the searchable, filterable, and paginated incident list across user, team, and global scopes. */
 export function IncidentsPage() {
   const { isAdmin, isItil, isEmployee, canCreateIncident } = useAuth();
   const { teamName, userName } = useDirectory();

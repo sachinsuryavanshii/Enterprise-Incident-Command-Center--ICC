@@ -21,6 +21,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { ApiErrorAlert } from '../../components/ApiErrorAlert';
 import { formatDateTime } from '../../utils/format';
 
+/** Displays the authoritative ServiceNow RBAC directory of users, groups, roles, and compliance checks. */
 export function UsersGroupsPage() {
   const usersQuery = useQuery({
     queryKey: ['admin', 'users'],
@@ -52,6 +53,7 @@ export function UsersGroupsPage() {
   const roles = rolesQuery.data ?? [];
   const compliance = complianceQuery.data;
 
+  /** Triggers a live ServiceNow compliance refresh and refetches user, group, role, and compliance queries. */
   const handleRefresh = async () => {
     await Promise.all([
       unwrap(assignmentApi.GET('/api/admin/compliance', { params: { query: { refresh: true } } })),

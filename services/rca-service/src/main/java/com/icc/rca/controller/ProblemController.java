@@ -35,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+/** REST controller for Problem lifecycle, RCA documentation, corrective actions, and sync webhooks. */
 @RestController
 @RequestMapping("/api/problems")
 public class ProblemController {
@@ -46,11 +47,13 @@ public class ProblemController {
     private final ProblemService service;
     private final AuditService auditService;
 
+    /** Creates the controller with Problem orchestration and audit services. */
     public ProblemController(ProblemService service, AuditService auditService) {
         this.service = service;
         this.auditService = auditService;
     }
 
+    /** Creates a new Problem in ServiceNow and links the specified incidents. */
     @PostMapping
     @PreAuthorize(PROBLEM_MANAGER)
     @ResponseStatus(HttpStatus.CREATED)
@@ -59,6 +62,7 @@ public class ProblemController {
         return service.create(request, caller);
     }
 
+    /** Lists Problems from ServiceNow with optional status filtering and pagination. */
     @GetMapping
     @PreAuthorize(RCA_VIEW_OR_COMMENT)
     public PageResponse<ProblemResponse> list(
@@ -68,12 +72,14 @@ public class ProblemController {
         return service.list(status, page, size);
     }
 
+    /** Returns Problem states, task states, and root cause categories from ServiceNow. */
     @GetMapping("/metadata")
     @PreAuthorize(RCA_VIEW_OR_COMMENT)
     public ProblemMetadataResponse metadata() {
         return service.metadata();
     }
 
+    /** Lists audit trail events for Problem and RCA actions; requires admin group authority. */
     @GetMapping("/audit")
     @PreAuthorize(ADMIN)
     public PageResponse<AuditEventResponse> audit(@RequestParam(defaultValue = "0") @Min(0) int page,
@@ -81,18 +87,21 @@ public class ProblemController {
         return auditService.list(page, size);
     }
 
+    /** Handles ServiceNow webhook notifications to sync updated Problem records. */
     @PostMapping("/servicenow/webhook")
     public ProblemResponse webhook(@RequestBody Map<String, String> payload) {
         String ref = payload.getOrDefault("sys_id", payload.getOrDefault("number", ""));
         return service.processWebhook(ref);
     }
 
+    /** Fetches full Problem details including linked incidents, corrective actions, and comments. */
     @GetMapping("/{id}")
     @PreAuthorize(RCA_VIEW_OR_COMMENT)
     public ProblemDetailResponse get(@PathVariable String id) {
         return service.get(id);
     }
 
+    /** Appends a comment or work note to a non-closed Problem in ServiceNow. */
     @PostMapping("/{id}/comments")
     @PreAuthorize(RCA_VIEW_OR_COMMENT)
     @ResponseStatus(HttpStatus.CREATED)
@@ -102,6 +111,7 @@ public class ProblemController {
         return service.addComment(id, request, caller);
     }
 
+    /** Saves root cause analysis, category, and workaround details for an open Problem. */
     @PutMapping("/{id}/rca")
     @PreAuthorize(PROBLEM_MANAGER)
     public ProblemResponse saveRca(@PathVariable String id, @Valid @RequestBody SaveRcaRequest request,
@@ -109,6 +119,7 @@ public class ProblemController {
         return service.saveRca(id, request, caller);
     }
 
+    /** Creates a corrective action task (problem_task) under an open Problem in ServiceNow. */
     @PostMapping("/{id}/actions")
     @PreAuthorize(RCA_VIEW_OR_COMMENT)
     @ResponseStatus(HttpStatus.CREATED)
@@ -117,6 +128,7 @@ public class ProblemController {
         return service.addAction(id, request, caller);
     }
 
+    /** Transitions the status of an existing corrective action task in ServiceNow. */
     @PatchMapping("/{id}/actions/{actionId}")
     @PreAuthorize(PROBLEM_MANAGER)
     public ActionResponse updateAction(@PathVariable String id, @PathVariable String actionId,
@@ -125,6 +137,7 @@ public class ProblemController {
         return service.updateAction(id, actionId, request.status(), caller);
     }
 
+    /** Transitions a Problem's lifecycle state via the ServiceNow problem workflow API. */
     @PatchMapping("/{id}/status")
     @PreAuthorize(PROBLEM_MANAGER)
     public ProblemResponse changeStatus(@PathVariable String id, @Valid @RequestBody ChangeProblemStatusRequest request,

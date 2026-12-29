@@ -26,6 +26,7 @@ import { MajorProposalQueueCard } from '../../components/MajorProposalQueueCard'
 import { IncidentStateChip, PriorityChip, SyncStatusChip } from '../../components/StatusChips';
 import { formatDateTime } from '../../utils/format';
 
+/** Renders the ITIL support group workbench with queue KPIs, charts, and one-click incident acceptance. */
 export function EngineerDashboard() {
   const { user } = useAuth();
   const { teamName, userName } = useDirectory();

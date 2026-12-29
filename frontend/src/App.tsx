@@ -15,6 +15,7 @@ import { ServiceNowPage } from './pages/servicenow/ServiceNowPage';
 import { AuditTrailsPage } from './pages/admin/AuditTrailsPage';
 import { UsersGroupsPage } from './pages/admin/UsersGroupsPage';
 
+/** Route guard that enforces authentication, optional admin privilege, and allowed roles before rendering AppShell. */
 function ProtectedShell({
   requiredRoles,
   requireAdmin = false,
@@ -37,6 +38,7 @@ function ProtectedShell({
   return <AppShell>{children}</AppShell>;
 }
 
+/** Defines the client-side route table and role-protected workspaces for the application. */
 function AppRoutes() {
   const { isAuthenticated } = useAuth();
 
@@ -147,6 +149,7 @@ function AppRoutes() {
   );
 }
 
+/** Root application component providing authentication state to all routes. */
 export default function App() {
   return (
     <AuthProvider>

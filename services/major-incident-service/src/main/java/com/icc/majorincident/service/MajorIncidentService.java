@@ -47,6 +47,7 @@ public class MajorIncidentService {
     private final IncidentClient incidentClient;
     private final AuditService auditService;
 
+    /** Creates the service with ServiceNow client, mapping repository, incident client, and audit logger. */
     public MajorIncidentService(ServiceNowMajorIncidentClient snClient,
                                 MajorIncidentSyncMappingRepository mappingRepository,
                                 IncidentClient incidentClient,
@@ -57,6 +58,7 @@ public class MajorIncidentService {
         this.auditService = auditService;
     }
 
+    /** Escalates an eligible incident to a Major Incident in ServiceNow and records sync/audit state. */
     @Transactional
     public MajorIncidentResponse declare(DeclareMajorIncidentRequest request, JwtClaims caller) {
         IncidentDto incident = incidentClient.get(request.incidentId().trim());
@@ -81,6 +83,7 @@ public class MajorIncidentService {
         return toResponse(updated, mapping);
     }
 
+    /** Queries declared or closed Major Incidents from ServiceNow with optional status filtering. */
     @Transactional
     public PageResponse<MajorIncidentResponse> list(String statusText, int page, int size) {
         StringBuilder q = new StringBuilder(DECLARED_OR_CLOSED_QUERY);
@@ -110,6 +113,7 @@ public class MajorIncidentService {
         return new PageResponse<>(items, result.totalCount(), page, size);
     }
 
+    /** Retrieves a declared Major Incident and its ServiceNow war-room timeline entries. */
     @Transactional
     public MajorIncidentDetailResponse get(String sysIdOrNumber) {
         SnMajorIncident mi = snClient.fetch(sysIdOrNumber);
@@ -124,6 +128,7 @@ public class MajorIncidentService {
         return new MajorIncidentDetailResponse(toResponse(mi, mapping), timeline);
     }
 
+    /** Appends a timeline update work note to an open Major Incident in ServiceNow. */
     @Transactional
     public TimelineEntryResponse addTimelineEntry(String sysIdOrNumber, String text, JwtClaims caller) {
         SnMajorIncident existing = snClient.fetch(sysIdOrNumber);
@@ -140,6 +145,7 @@ public class MajorIncidentService {
                 "UPDATE", trimmed, author, "icc", LocalDateTime.now());
     }
 
+    /** Requests a Major Incident status transition in ServiceNow and records audit/sync state. */
     @Transactional
     public MajorIncidentResponse changeStatus(String sysIdOrNumber, String requestedStatus, JwtClaims caller) {
         SnMajorIncident existing = snClient.fetch(sysIdOrNumber);
@@ -151,6 +157,7 @@ public class MajorIncidentService {
         return toResponse(updated, mapping);
     }
 
+    /** Syncs an approved ServiceNow Major Incident into local mapping and audit logs. */
     @Transactional
     public MajorIncidentResponse syncFromServiceNow(String sysIdOrNumber, String actorSysId) {
         SnMajorIncident mi = snClient.fetch(sysIdOrNumber);
@@ -164,12 +171,14 @@ public class MajorIncidentService {
         return toResponse(mi, mapping);
     }
 
+    /** Returns a compact internal view of a Major Incident for downstream services. */
     public InternalMajorIncidentResponse getInternal(String sysIdOrNumber) {
         SnMajorIncident mi = snClient.fetch(sysIdOrNumber);
         return new InternalMajorIncidentResponse(mi.sysId(), mi.incidentNumber(), mi.majorIncidentNumber(),
                 mi.summary(), mi.miStatus());
     }
 
+    /** Aggregates total, active, and per-status Major Incident counts from ServiceNow. */
     public MajorIncidentStatsResponse stats() {
         PagedMajorIncidents result = snClient.query(DECLARED_OR_CLOSED_QUERY, 0, 200);
         Map<String, Long> byStatus = new LinkedHashMap<>();
@@ -184,6 +193,7 @@ public class MajorIncidentService {
         return new MajorIncidentStatsResponse(result.totalCount(), active, byStatus, LocalDateTime.now());
     }
 
+    /** Upserts local synchronization metadata for a ServiceNow Major Incident record. */
     private MajorIncidentSyncMapping recordSynced(SnMajorIncident remote, String source) {
         MajorIncidentSyncMapping mapping = mappingRepository.findBySnSysId(remote.sysId())
                 .orElseGet(() -> new MajorIncidentSyncMapping(remote.incidentNumber(), remote.sysId(), source, remote.updatedOn()));
@@ -198,6 +208,7 @@ public class MajorIncidentService {
         return mappingRepository.save(mapping);
     }
 
+    /** Maps a ServiceNow Major Incident record and local sync metadata into an API response DTO. */
     private static MajorIncidentResponse toResponse(SnMajorIncident r, MajorIncidentSyncMapping mapping) {
         String st = r.miStatus().toUpperCase();
         List<String> allowedNext = switch (st) {
@@ -232,6 +243,7 @@ public class MajorIncidentService {
                 allowedNext);
     }
 
+    /** Parses a ServiceNow UTC timestamp string into the system default local date-time. */
     private static LocalDateTime parseSnUtc(String snTimestamp) {
         if (snTimestamp == null || snTimestamp.isBlank()) {
             return LocalDateTime.now();

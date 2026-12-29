@@ -1,5 +1,6 @@
 package com.icc.incident.dto;
 
+/** Internal service-to-service incident representation returned on {@code /internal/incidents}. */
 public record InternalIncidentResponse(
         String snSysId,
         String number,

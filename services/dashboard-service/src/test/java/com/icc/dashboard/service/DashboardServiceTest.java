@@ -44,6 +44,9 @@ class DashboardServiceTest {
 
     // A circuit breaker that only calls the supplier, and uses the fallback when it throws.
     private static final CircuitBreaker PASS_THROUGH = new CircuitBreaker() {
+        /**
+         * Executes the supplier directly and applies the fallback function when an exception occurs.
+         */
         @Override
         public <T> T run(Supplier<T> toRun, Function<Throwable, T> fallback) {
             try {
@@ -68,6 +71,9 @@ class DashboardServiceTest {
     private static final String TOKEN = "Bearer abc";
     private static final String CID = "cid-1";
 
+    /**
+     * Configures a pass-through circuit breaker and synchronous executor for deterministic tests.
+     */
     @BeforeEach
     void setUp() {
         // lenient: the test that checks the "days" rule never reaches a circuit breaker.
@@ -76,6 +82,9 @@ class DashboardServiceTest {
         service = new DashboardService(incidentClient, majorIncidentClient, rcaClient, circuitBreakers, Runnable::run);
     }
 
+    /**
+     * Builds sample {@link IncidentStats} fixture data for unit tests.
+     */
     private IncidentStats incidentStats() {
         return new IncidentStats(10, 6, 2, 3, Map.of("NEW", 4L), Map.of(1, 2L),
                 List.of(new DailyCount(LocalDate.of(2026, 11, 21), 5, 2),
@@ -83,6 +92,9 @@ class DashboardServiceTest {
                 LocalDateTime.now());
     }
 
+    /**
+     * Verifies {@code summary} aggregates all three downstream payloads when every service succeeds.
+     */
     @Test
     void summary_whenEverythingWorks_hasAllThreeParts() {
         when(incidentClient.stats(7, TOKEN, CID)).thenReturn(incidentStats());
@@ -99,6 +111,9 @@ class DashboardServiceTest {
         assertTrue(summary.unavailable().isEmpty());
     }
 
+    /**
+     * Verifies {@code summary} preserves available sections and records failing services in {@code unavailable}.
+     */
     @Test
     void summary_whenOneServiceIsDown_stillReturnsTheOthers_andNamesTheMissingPart() {
         when(incidentClient.stats(7, TOKEN, CID)).thenReturn(incidentStats());
@@ -113,6 +128,9 @@ class DashboardServiceTest {
         assertEquals(List.of("majorIncidents"), summary.unavailable());
     }
 
+    /**
+     * Verifies {@code summary} degrades gracefully when all downstream services fail.
+     */
     @Test
     void summary_whenEverythingIsDown_isStillAnAnswer_notAnError() {
         when(incidentClient.stats(7, TOKEN, CID)).thenThrow(new IllegalStateException("down"));
@@ -125,6 +143,9 @@ class DashboardServiceTest {
         assertEquals(List.of("incidents", "majorIncidents", "problems"), summary.unavailable());
     }
 
+    /**
+     * Verifies {@code trends} maps daily incident counts returned by {@code incident-service}.
+     */
     @Test
     void trends_returnsTheDailyCounts() {
         when(incidentClient.stats(30, TOKEN, CID)).thenReturn(incidentStats());
@@ -136,6 +157,9 @@ class DashboardServiceTest {
         assertEquals(5, trends.daily().get(0).created());
     }
 
+    /**
+     * Verifies {@code trends} rejects unsupported day windows with {@link BadRequestException}.
+     */
     @Test
     void trends_onlySevenOrThirtyDaysAreAllowed() {
         assertThrows(BadRequestException.class, () -> service.trends(14, TOKEN, CID));
@@ -143,6 +167,9 @@ class DashboardServiceTest {
         verify(incidentClient, never()).stats(14, TOKEN, CID);
     }
 
+    /**
+     * Verifies {@code trends} throws an {@link ApiException} with {@code SERVICE_UNAVAILABLE} when {@code incident-service} fails.
+     */
     @Test
     void trends_whenTheIncidentServiceIsDown_is503() {
         when(incidentClient.stats(7, TOKEN, CID)).thenThrow(new IllegalStateException("down"));

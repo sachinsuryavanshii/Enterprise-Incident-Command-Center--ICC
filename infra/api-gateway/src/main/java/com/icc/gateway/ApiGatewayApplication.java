@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Import;
 @Import(CommonConfig.class)
 public class ApiGatewayApplication {
 
+    /**
+     * Starts the API gateway Spring Boot application.
+     */
     public static void main(String[] args) {
         SpringApplication.run(ApiGatewayApplication.class, args);
     }

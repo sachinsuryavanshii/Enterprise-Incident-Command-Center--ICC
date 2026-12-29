@@ -15,9 +15,15 @@ public final class InternalServiceAuth {
     public static final String HEADER = "X-ICC-Internal-Key";
     public static final String ROLE_INTERNAL_SERVICE = "ROLE_INTERNAL_SERVICE";
 
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private InternalServiceAuth() {
     }
 
+    /**
+     * Derives a hex-encoded SHA-256 internal service key from the JWT secret, or an empty string if blank.
+     */
     public static String deriveKey(String jwtSecret) {
         if (jwtSecret == null || jwtSecret.isBlank()) {
             return "";
@@ -31,6 +37,9 @@ public final class InternalServiceAuth {
         }
     }
 
+    /**
+     * Performs a constant-time comparison between the expected and provided internal service keys.
+     */
     public static boolean matches(String expectedKey, String providedKey) {
         if (expectedKey == null || expectedKey.isBlank() || providedKey == null || providedKey.isBlank()) {
             return false;

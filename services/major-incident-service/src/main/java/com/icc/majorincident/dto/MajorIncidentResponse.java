@@ -3,6 +3,7 @@ package com.icc.majorincident.dto;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** API representation of a Major Incident with ServiceNow fields and sync metadata. */
 public record MajorIncidentResponse(
         String id,
         String incidentNumber,

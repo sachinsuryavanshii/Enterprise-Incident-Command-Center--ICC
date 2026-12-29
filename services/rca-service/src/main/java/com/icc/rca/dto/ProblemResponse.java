@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/** API representation of a Problem record with RCA fields, sync metadata, and valid next states. */
 public record ProblemResponse(
         String id,
         String number,
@@ -28,6 +29,7 @@ public record ProblemResponse(
         LocalDateTime lastSyncedAt,
         List<StatusChoice> nextStates) {
 
+    /** Value/label pair representing a ServiceNow choice option. */
     public record StatusChoice(String value, String label) {
     }
 }

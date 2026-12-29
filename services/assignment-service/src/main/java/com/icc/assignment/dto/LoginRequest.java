@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
+/** Request payload carrying user email and password credentials for authentication. */
 public record LoginRequest(
         @JsonAlias("username")
         @NotBlank @Email String email,

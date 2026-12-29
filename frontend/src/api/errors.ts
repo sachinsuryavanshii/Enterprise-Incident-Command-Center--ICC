@@ -21,11 +21,13 @@ interface ErrorBody {
   correlationId?: string | null;
 }
 
+/** Structured frontend error normalized from backend ErrorResponse JSON payloads or network failures. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: ErrorCode | string;
   readonly correlationId: string | null;
 
+  /** Creates an ApiError with HTTP status, backend error code, message, and optional correlation ID. */
   constructor(status: number, code: ErrorCode | string, message: string, correlationId: string | null = null) {
     super(message);
     this.name = 'ApiError';
@@ -45,6 +47,7 @@ export class ApiError extends Error {
     );
   }
 
+  /** Creates a NETWORK ApiError when the server or gateway cannot be reached. */
   static network(): ApiError {
     return new ApiError(0, 'NETWORK', 'The server cannot be reached. Check that the backend is running.');
   }

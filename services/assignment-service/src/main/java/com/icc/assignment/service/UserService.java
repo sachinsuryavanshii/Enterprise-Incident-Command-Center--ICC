@@ -21,16 +21,19 @@ public class UserService {
 
     private final ServiceNowIdentityClient identityClient;
 
+    /** Creates the user service backed by the ServiceNow identity client. */
     public UserService(ServiceNowIdentityClient identityClient) {
         this.identityClient = identityClient;
     }
 
+    /** Retrieves the current user's profile from the cached directory or throws {@link NotFoundException}. */
     public UserResponse getMe(JwtClaims claims) {
         SnUserRecord user = identityClient.getDirectory(false).findUserBySysId(claims.userSysId())
                 .orElseThrow(() -> new NotFoundException("User", claims.userSysId()));
         return AuthService.toUserResponse(user);
     }
 
+    /** Lists summary profiles for all users in the cached ServiceNow directory. */
     public List<UserSummaryResponse> listUsers() {
         return identityClient.getDirectory(false).users().stream()
                 .map(u -> new UserSummaryResponse(
@@ -43,6 +46,7 @@ public class UserService {
                 .toList();
     }
 
+    /** Lists detailed user records with role and compliance flags for administrators, optionally refreshing cache. */
     public List<AdminUserResponse> listAdminUsers(boolean refresh) {
         return identityClient.getDirectory(refresh).users().stream()
                 .map(u -> new AdminUserResponse(
@@ -60,12 +64,14 @@ public class UserService {
                 .toList();
     }
 
+    /** Lists all roles from the ServiceNow directory, optionally forcing a cache refresh. */
     public List<RoleResponse> listRoles(boolean refresh) {
         return identityClient.getDirectory(refresh).roles().stream()
                 .map(r -> new RoleResponse(r.sysId(), r.name(), r.description()))
                 .toList();
     }
 
+    /** Builds the internal directory response containing users, groups, and snapshot timestamp. */
     public InternalDirectoryResponse directory() {
         SnDirectorySnapshot snapshot = identityClient.getDirectory(false);
         List<InternalUserDto> users = snapshot.users().stream()

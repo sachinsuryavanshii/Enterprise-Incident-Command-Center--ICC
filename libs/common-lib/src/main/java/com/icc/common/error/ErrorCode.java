@@ -2,6 +2,9 @@ package com.icc.common.error;
 
 import org.springframework.http.HttpStatus;
 
+/**
+ * Standardized application error codes mapped to HTTP status codes.
+ */
 public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED),
@@ -13,10 +16,16 @@ public enum ErrorCode {
 
     private final HttpStatus status;
 
+    /**
+     * Associates an HTTP status with the error code.
+     */
     ErrorCode(HttpStatus status) {
         this.status = status;
     }
 
+    /**
+     * Returns the HTTP status mapped to this error code.
+     */
     public HttpStatus getStatus() {
         return status;
     }

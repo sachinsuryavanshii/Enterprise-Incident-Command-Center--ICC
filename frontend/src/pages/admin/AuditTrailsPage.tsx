@@ -24,6 +24,7 @@ import { formatDateTime } from '../../utils/format';
 
 type AuditServiceTab = 'incident' | 'major-incident' | 'rca' | 'assignment';
 
+/** Displays paginated cross-service audit trails segmented by backend service tab. */
 export function AuditTrailsPage() {
   const { userName } = useDirectory();
   const [tab, setTab] = useState<AuditServiceTab>('incident');

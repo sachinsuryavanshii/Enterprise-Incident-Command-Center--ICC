@@ -15,10 +15,12 @@ public class TeamController {
 
     private final TeamService teamService;
 
+    /** Creates the team controller with the team service. */
     public TeamController(TeamService teamService) {
         this.teamService = teamService;
     }
 
+    /** Lists all support and user groups, optionally forcing a directory cache refresh. */
     @GetMapping
     public List<TeamResponse> list(@RequestParam(defaultValue = "false") boolean refresh) {
         return teamService.listTeams(refresh);

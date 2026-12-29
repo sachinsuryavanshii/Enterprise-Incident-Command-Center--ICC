@@ -28,11 +28,13 @@ public class DirectoryComplianceService {
     private final AuditService auditService;
     private volatile DirectoryComplianceResponse lastReport;
 
+    /** Creates the compliance service with the identity client and audit service. */
     public DirectoryComplianceService(ServiceNowIdentityClient identityClient, AuditService auditService) {
         this.identityClient = identityClient;
         this.auditService = auditService;
     }
 
+    /** Evaluates and logs Guideline 7 RBAC compliance when the application finishes starting up. */
     @EventListener(ApplicationReadyEvent.class)
     public void verifyOnStartup() {
         try {
@@ -49,6 +51,7 @@ public class DirectoryComplianceService {
         }
     }
 
+    /** Checks all users for group membership and all groups for roles, auditing any compliance violations. */
     public DirectoryComplianceResponse evaluate(boolean forceRefresh) {
         SnDirectorySnapshot snapshot = identityClient.getDirectory(forceRefresh);
         List<String> usersWithoutGroup = snapshot.users().stream()
@@ -83,6 +86,7 @@ public class DirectoryComplianceService {
         return report;
     }
 
+    /** Returns the most recently computed compliance report, or null if not yet evaluated. */
     public DirectoryComplianceResponse getLastReport() {
         return lastReport;
     }

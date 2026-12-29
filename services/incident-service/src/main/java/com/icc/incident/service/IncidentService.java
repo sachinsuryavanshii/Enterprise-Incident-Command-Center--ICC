@@ -76,6 +76,16 @@ public class IncidentService {
     private final MajorIncidentSyncClient majorIncidentSyncClient;
     private final AuditService auditService;
 
+    /**
+     * Creates an incident service orchestrating ServiceNow API calls, local sync state, and directory lookups.
+     *
+     * @param client ServiceNow REST API client
+     * @param syncService bidirectional synchronization service
+     * @param mappingRepository repository for {@link IncidentSyncMapping} records
+     * @param assignmentClient Feign client for assignment directory lookups
+     * @param majorIncidentSyncClient Feign client for notifying major-incident-service
+     * @param auditService audit trail recorder
+     */
     public IncidentService(ServiceNowClient client,
                            ServiceNowSyncService syncService,
                            IncidentSyncMappingRepository mappingRepository,
@@ -90,6 +100,14 @@ public class IncidentService {
         this.auditService = auditService;
     }
 
+    /**
+     * Creates a new incident in ServiceNow after validating caller permissions, category, and subcategory.
+     *
+     * @param request incident creation payload
+     * @param caller authenticated caller claims
+     * @return mapped incident response
+     * @throws ForbiddenException if caller lacks both {@code itil} and {@code catalog} roles
+     */
     public IncidentResponse create(CreateIncidentRequest request, JwtClaims caller) {
         if (!caller.hasAnyRole(Roles.ITIL, Roles.CATALOG)) {
             throw new ForbiddenException("You do not have permission to create incidents");
@@ -115,6 +133,20 @@ public class IncidentService {
         return toResponse(created, mapping, List.of(), caller);
     }
 
+    /**
+     * Queries ServiceNow incidents scoped to the caller's role and optional filter criteria.
+     *
+     * @param scopeText visibility scope ({@code mine}, {@code team}, or {@code all})
+     * @param stateText optional state filter
+     * @param categoryText optional category filter
+     * @param subcategoryText optional subcategory filter
+     * @param q optional text query matched against short description, number, or description
+     * @param page zero-based page index
+     * @param size page size
+     * @param caller authenticated caller claims
+     * @return paginated list of incident responses
+     * @throws ForbiddenException if caller requests a scope disallowed for their role
+     */
     public PageResponse<IncidentResponse> list(String scopeText, String stateText,
                                                String categoryText, String subcategoryText,
                                                String q, int page, int size, JwtClaims caller) {
@@ -176,6 +208,13 @@ public class IncidentService {
         return new PageResponse<>(responses, remotePage.totalCount(), page, size);
     }
 
+    /**
+     * Fetches full incident details, attached SLAs, and role-filtered journal comments from ServiceNow.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param caller authenticated caller claims
+     * @return incident detail response with SLA records and visible comments
+     */
     public IncidentDetailResponse get(String sysIdOrNumber, JwtClaims caller) {
         ServiceNowRemoteIncident remote = client.fetchIncident(sysIdOrNumber);
         enforceVisible(remote, caller, sysIdOrNumber);
@@ -209,6 +248,14 @@ public class IncidentService {
         return new IncidentDetailResponse(toResponse(remote, mapping, slas, caller), comments);
     }
 
+    /**
+     * Applies partial updates to an incident in ServiceNow after checking management rights and subcategory validity.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request partial incident update payload
+     * @param caller authenticated caller claims
+     * @return updated incident response
+     */
     public IncidentResponse update(String sysIdOrNumber, UpdateIncidentRequest request, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         requireCanManage(existing, caller);
@@ -269,6 +316,14 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Appends a public comment or internal work note to an incident in ServiceNow and resolves its journal {@code sys_id}.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request comment type and body
+     * @param caller authenticated caller claims
+     * @return created comment response
+     */
     public CommentResponse addComment(String sysIdOrNumber, AddCommentRequest request, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         requireCanManage(existing, caller);
@@ -303,6 +358,13 @@ public class IncidentService {
                 LocalDateTime.now());
     }
 
+    /**
+     * Transitions an incident to In Progress and assigns it to the calling ITIL engineer.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param caller authenticated caller claims
+     * @return updated incident response
+     */
     public IncidentResponse accept(String sysIdOrNumber, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         requireCanManage(existing, caller);
@@ -318,6 +380,14 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Resolves an incident in ServiceNow with the resolved close code and resolution notes.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request resolution code and notes payload
+     * @param caller authenticated caller claims
+     * @return updated incident response
+     */
     public IncidentResponse resolve(String sysIdOrNumber, ResolveRequest request, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         requireCanManage(existing, caller);
@@ -337,6 +407,16 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Reopens a Resolved incident back to In Progress with a required reason comment.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request reopen reason payload
+     * @param caller authenticated caller claims
+     * @return updated incident response
+     * @throws BadRequestException if the reopen reason is blank
+     * @throws ConflictException if the incident is not currently in {@code RESOLVED} state
+     */
     public IncidentResponse reopen(String sysIdOrNumber, ReopenRequest request, JwtClaims caller) {
         String reason = request != null && request.reason() != null ? request.reason().trim() : "";
         if (reason.isBlank()) {
@@ -367,6 +447,14 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Closes a Resolved incident in ServiceNow.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param caller authenticated caller claims
+     * @return updated incident response
+     * @throws ConflictException if the incident is already closed/canceled or not yet resolved
+     */
     public IncidentResponse close(String sysIdOrNumber, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         requireCanManage(existing, caller);
@@ -390,6 +478,14 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Reassigns an incident to a different support group and clears any previous assignee.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param groupSysId target ServiceNow assignment group {@code sys_id}
+     * @param caller authenticated caller claims
+     * @return updated incident response
+     */
     public IncidentResponse reassign(String sysIdOrNumber, String groupSysId, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         requireCanManage(existing, caller);
@@ -405,6 +501,13 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Pulls the latest incident snapshot from ServiceNow and records it in the local sync mapping.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param caller authenticated caller claims
+     * @return refreshed incident response
+     */
     public IncidentResponse pullFromServiceNow(String sysIdOrNumber, JwtClaims caller) {
         ServiceNowRemoteIncident remote = client.fetchIncident(sysIdOrNumber);
         requireCanManage(remote, caller);
@@ -413,6 +516,15 @@ public class IncidentService {
         return toResponse(remote, mapping, List.of(), caller);
     }
 
+    /**
+     * Lists incidents in {@code PROPOSED} Major Incident state awaiting Major Incident Manager review.
+     *
+     * @param page zero-based page index
+     * @param size page size
+     * @param caller authenticated caller claims
+     * @return paginated list of proposed Major Incidents
+     * @throws ForbiddenException if caller lacks {@code major_incident_manager} role
+     */
     public PageResponse<IncidentResponse> listMajorProposals(int page, int size, JwtClaims caller) {
         if (caller == null || !caller.hasRole(Roles.MAJOR_INCIDENT_MANAGER)) {
             throw new ForbiddenException("Only Major Incident Managers can review Major Incident proposals");
@@ -434,6 +546,14 @@ public class IncidentService {
         return new PageResponse<>(responses, remotePage.totalCount(), page, size);
     }
 
+    /**
+     * Proposes an In Progress incident as a Major Incident with business impact justification.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request proposal justification payload
+     * @param caller authenticated ITIL caller claims
+     * @return updated incident response in {@code PROPOSED} state
+     */
     public IncidentResponse proposeMajor(String sysIdOrNumber, ProposeMajorIncidentRequest request, JwtClaims caller) {
         if (caller == null || !caller.hasRole(Roles.ITIL)) {
             throw new ForbiddenException("Only ITIL engineers can propose a Major Incident");
@@ -492,6 +612,14 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Approves a pending Major Incident proposal (preventing self-approval) and notifies major-incident-service.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request optional approval comment and commander override
+     * @param caller authenticated Major Incident Manager claims
+     * @return updated incident response in {@code DECLARED} Major Incident state
+     */
     public IncidentResponse approveMajorProposal(String sysIdOrNumber,
                                                  ApproveMajorProposalRequest request,
                                                  JwtClaims caller) {
@@ -544,6 +672,14 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Rejects a pending Major Incident proposal with a mandatory comment and restores standard incident state.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request rejection reason payload
+     * @param caller authenticated Major Incident Manager claims
+     * @return updated incident response
+     */
     public IncidentResponse rejectMajorProposal(String sysIdOrNumber,
                                                 RejectMajorProposalRequest request,
                                                 JwtClaims caller) {
@@ -580,14 +716,31 @@ public class IncidentService {
         return toResponse(updated, mapping, List.of(), caller);
     }
 
+    /**
+     * Fetches incident metadata choices (categories, states, close codes) from ServiceNow.
+     *
+     * @return incident metadata response
+     */
     public IncidentMetadataResponse metadata() {
         return client.fetchIncidentMetadata();
     }
 
+    /**
+     * Fetches subcategory choice options and mandatory flag for a given category from ServiceNow.
+     *
+     * @param category raw category value or label
+     * @return subcategory options response
+     */
     public IncidentSubcategoriesResponse subcategories(String category) {
         return client.fetchSubcategories(category);
     }
 
+    /**
+     * Fetches a compact internal representation of an incident for inter-service calls.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @return internal incident response DTO
+     */
     public InternalIncidentResponse getInternal(String sysIdOrNumber) {
         ServiceNowRemoteIncident remote = client.fetchIncident(sysIdOrNumber);
         return new InternalIncidentResponse(
@@ -609,6 +762,13 @@ public class IncidentService {
                 remote.linkedProblemSysId());
     }
 
+    /**
+     * Updates Major Incident linkage fields in ServiceNow from major-incident-service and records the sync.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @param request Major Incident state, commander, and impact summary update
+     * @param caller authenticated service or user claims
+     */
     public void linkMajorIncident(String sysIdOrNumber, MajorIncidentLinkRequest request, JwtClaims caller) {
         ServiceNowRemoteIncident existing = client.fetchIncident(sysIdOrNumber);
         Map<String, Object> patch = new LinkedHashMap<>();
@@ -623,11 +783,26 @@ public class IncidentService {
         syncService.recordSynced(updated, ServiceNowSyncService.SOURCE_ICC, caller.userSysId(), "MAJOR_INCIDENT_LINKED");
     }
 
+    /**
+     * Maps a remote ServiceNow incident to an {@link IncidentResponse} using any stored {@link IncidentSyncMapping}.
+     *
+     * @param remote remote ServiceNow incident record
+     * @return mapped incident response without caller-specific actions
+     */
     public IncidentResponse toResponseWithMapping(ServiceNowRemoteIncident remote) {
         IncidentSyncMapping mapping = mappingRepository.findBySnSysId(remote.sysId()).orElse(null);
         return toResponse(remote, mapping, List.of(), null);
     }
 
+    /**
+     * Executes a ServiceNow patch request, logging a sync failure and rethrowing on HTTP or connectivity errors.
+     *
+     * @param existing current remote incident snapshot
+     * @param operation logical operation name for failure logging
+     * @param patch field update map
+     * @param actorSysId caller user {@code sys_id}
+     * @return updated remote incident from ServiceNow
+     */
     private ServiceNowRemoteIncident executePatchWithRetryLog(ServiceNowRemoteIncident existing,
                                                              String operation,
                                                              Map<String, Object> patch,
@@ -640,6 +815,13 @@ public class IncidentService {
         }
     }
 
+    /**
+     * Verifies that the caller is permitted to view the given remote incident.
+     *
+     * @param remote remote ServiceNow incident
+     * @param caller authenticated caller claims
+     * @param ref requested incident identifier for error messages
+     */
     private void enforceVisible(ServiceNowRemoteIncident remote, JwtClaims caller, String ref) {
         if (caller.isEmployee() && !Objects.equals(remote.callerSysId(), caller.userSysId())) {
             throw new NotFoundException("Incident", ref);
@@ -655,6 +837,12 @@ public class IncidentService {
         }
     }
 
+    /**
+     * Verifies that the caller is an admin or an ITIL engineer belonging to the incident's assignment group.
+     *
+     * @param remote remote ServiceNow incident
+     * @param caller authenticated caller claims
+     */
     private void requireCanManage(ServiceNowRemoteIncident remote, JwtClaims caller) {
         if (!caller.hasRole(Roles.ITIL) && !caller.isAdmin()) {
             throw new ForbiddenException("Only ITIL engineers or administrators can modify incidents");
@@ -664,6 +852,15 @@ public class IncidentService {
         }
     }
 
+    /**
+     * Converts a remote ServiceNow incident, local sync mapping, and SLA list into an API {@link IncidentResponse}.
+     *
+     * @param remote remote ServiceNow incident record
+     * @param mapping optional local sync mapping metadata
+     * @param slas attached SLA records
+     * @param caller optional caller claims used to compute allowed UI actions
+     * @return normalized incident response DTO
+     */
     private IncidentResponse toResponse(ServiceNowRemoteIncident remote,
                                         IncidentSyncMapping mapping,
                                         List<SlaInfo> slas,
@@ -721,6 +918,14 @@ public class IncidentService {
                 allowedActions);
     }
 
+    /**
+     * Computes the workflow action tokens permitted for {@code caller} given the incident state and ownership.
+     *
+     * @param remote remote ServiceNow incident
+     * @param normState normalized incident state name
+     * @param caller authenticated caller claims, or {@code null}
+     * @return list of allowed action names
+     */
     private static List<String> computeAllowedActions(ServiceNowRemoteIncident remote, String normState, JwtClaims caller) {
         if (caller == null || caller.isEmployee()) {
             return List.of();
@@ -774,10 +979,20 @@ public class IncidentService {
         return actions;
     }
 
+    /**
+     * Formats the current UTC instant in ServiceNow's {@code yyyy-MM-dd HH:mm:ss} format.
+     *
+     * @return current UTC timestamp string
+     */
     private static String nowSnUtc() {
         return SN_UTC_FORMATTER.format(Instant.now());
     }
 
+    /**
+     * Fetches the assignment directory, falling back to an empty directory if assignment-service is unreachable.
+     *
+     * @return directory snapshot or empty fallback
+     */
     private DirectoryResponse safeDirectory() {
         try {
             return assignmentClient.directory();
@@ -786,6 +1001,13 @@ public class IncidentService {
         }
     }
 
+    /**
+     * Matches a journal author string against directory users by email, full name, or {@code sys_id}.
+     *
+     * @param directory assignment directory snapshot
+     * @param ref author reference string from ServiceNow
+     * @return matching directory user or {@code null}
+     */
     private static DirectoryUserDto findDirectoryUser(DirectoryResponse directory, String ref) {
         if (ref == null || ref.isBlank() || directory == null || directory.users() == null) {
             return null;
@@ -798,6 +1020,12 @@ public class IncidentService {
         return null;
     }
 
+    /**
+     * Parses a ServiceNow UTC timestamp string into local {@link LocalDateTime}, defaulting to now if blank or invalid.
+     *
+     * @param snTimestamp ServiceNow UTC timestamp string
+     * @return converted local timestamp
+     */
     private static LocalDateTime parseSnUtc(String snTimestamp) {
         if (snTimestamp == null || snTimestamp.isBlank()) {
             return LocalDateTime.now();
@@ -810,10 +1038,22 @@ public class IncidentService {
         }
     }
 
+    /**
+     * Returns the caller's display name, falling back to email when full name is absent.
+     *
+     * @param caller authenticated caller claims
+     * @return human-readable caller display label
+     */
     private static String displayCaller(JwtClaims caller) {
         return caller.fullName() != null && !caller.fullName().isBlank() ? caller.fullName() : caller.email();
     }
 
+    /**
+     * Resolves a category value or display label to a ServiceNow category code, defaulting to {@code inquiry}.
+     *
+     * @param rawCategory raw category value or label
+     * @return canonical ServiceNow category value
+     */
     private String resolveCategorySafe(String rawCategory) {
         if (rawCategory == null || rawCategory.isBlank()) {
             return "inquiry";
@@ -822,6 +1062,15 @@ public class IncidentService {
         return (resolved == null || resolved.isBlank()) ? ServiceNowClient.toServiceNowCategory(rawCategory) : resolved;
     }
 
+    /**
+     * Validates a subcategory against ServiceNow choices for {@code snCategory} and returns its canonical value.
+     *
+     * @param snCategory canonical ServiceNow category value
+     * @param rawSubcategory requested subcategory value or label
+     * @param allowExplicitEmpty whether an empty string should be preserved to clear an existing subcategory
+     * @return resolved subcategory value, empty string when clearing, or {@code null}
+     * @throws BadRequestException if subcategory is required but missing, or invalid for the category
+     */
     private String validateAndResolveSubcategory(String snCategory, String rawSubcategory, boolean allowExplicitEmpty) {
         String trimmed = rawSubcategory == null ? "" : rawSubcategory.trim();
         IncidentSubcategoriesResponse subMeta = client.fetchSubcategories(snCategory);
@@ -845,6 +1094,13 @@ public class IncidentService {
         throw new BadRequestException("Invalid subcategory '" + trimmed + "' for category '" + snCategory + "'");
     }
 
+    /**
+     * Checks whether {@code rawSubcategory} is a valid choice under {@code snCategory}, returning {@code null} otherwise.
+     *
+     * @param snCategory canonical ServiceNow category value
+     * @param rawSubcategory subcategory value or label to test
+     * @return matching canonical subcategory value or {@code null}
+     */
     private String validateAndResolveSubcategoryIfPresent(String snCategory, String rawSubcategory) {
         String trimmed = rawSubcategory == null ? "" : rawSubcategory.trim();
         if (trimmed.isBlank()) {
@@ -862,10 +1118,23 @@ public class IncidentService {
         return null;
     }
 
+    /**
+     * Converts null or blank strings to {@code null} and trims non-blank strings.
+     *
+     * @param value input string
+     * @return trimmed string or {@code null}
+     */
     private static String blankToNull(String value) {
         return (value == null || value.isBlank()) ? null : value.trim();
     }
 
+    /**
+     * Parses an integer from text, returning {@code fallback} if parsing fails.
+     *
+     * @param text numeric string
+     * @param fallback default value returned on error
+     * @return parsed integer or fallback
+     */
     private static int parseInt(String text, int fallback) {
         try {
             return Integer.parseInt(text.trim());

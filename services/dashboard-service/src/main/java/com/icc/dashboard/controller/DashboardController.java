@@ -20,6 +20,9 @@ public class DashboardController {
 
     private final DashboardService service;
 
+    /**
+     * Creates the controller with the given {@link DashboardService}.
+     */
     public DashboardController(DashboardService service) {
         this.service = service;
     }
@@ -28,6 +31,9 @@ public class DashboardController {
     // The token and the correlation id are read here, on the request thread, and handed to the service,
     // because the service makes its calls on other threads.
 
+    /**
+     * Returns the aggregated dashboard summary across incidents, major incidents, and problems.
+     */
     @GetMapping("/summary")
     public DashboardSummaryResponse summary(@Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
                                             @Parameter(hidden = true)
@@ -36,6 +42,9 @@ public class DashboardController {
         return service.summary(authorization, correlationId);
     }
 
+    /**
+     * Returns daily incident creation and resolution trends for the requested lookback window.
+     */
     @GetMapping("/trends")
     public TrendsResponse trends(@RequestParam(defaultValue = "7") int days,
                                  @Parameter(hidden = true) @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,

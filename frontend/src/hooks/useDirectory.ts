@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { assignmentApi, unwrap } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 
+/** Fetches and caches teams and users for authenticated sessions, providing name lookup helpers. */
 export function useDirectory() {
   const { isAuthenticated } = useAuth();
 
@@ -47,7 +48,9 @@ export function useDirectory() {
     supportTeams: teams.filter((t) => t.supportGroup),
     users,
     isLoading: teamsQuery.isLoading || usersQuery.isLoading,
+    /** Resolves a team UUID or ServiceNow group sys_id to its display name. */
     teamName: (id?: string | null) => (!id ? '—' : teamMap.get(id) ?? id),
+    /** Resolves a user ID to their full name, or 'Unassigned' when absent. */
     userName: (id?: string | null) => {
       if (!id) return 'Unassigned';
       const u = userMap.get(id);

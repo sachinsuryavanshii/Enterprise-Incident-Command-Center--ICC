@@ -39,6 +39,7 @@ public class ServiceNowMajorIncidentClient {
     private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** Creates the REST client configured with ServiceNow connection and read timeouts. */
     public ServiceNowMajorIncidentClient(ServiceNowMajorIncidentProperties properties,
                                          RestClient.Builder restClientBuilder) {
         this.properties = properties;
@@ -50,6 +51,7 @@ public class ServiceNowMajorIncidentClient {
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
     }
 
+    /** Fetches a single Major Incident from ServiceNow by sys_id, INC number, or MI number. */
     public SnMajorIncident fetch(String sysIdOrNumber) {
         if (properties.isMockMode()) {
             return new SnMajorIncident(sysIdOrNumber, "INC0010001", "MI-0001", "Mock outage", "All systems impacted",
@@ -93,6 +95,7 @@ public class ServiceNowMajorIncidentClient {
         return list.items().get(0);
     }
 
+    /** Queries ServiceNow incident records matching the given encoded query with offset and limit. */
     public PagedMajorIncidents query(String extraQuery, int offset, int limit) {
         if (properties.isMockMode()) {
             return new PagedMajorIncidents(List.of(), 0);
@@ -135,6 +138,7 @@ public class ServiceNowMajorIncidentClient {
         return new PagedMajorIncidents(items, total);
     }
 
+    /** Patches Major Incident fields on a ServiceNow incident record and translates workflow errors. */
     public SnMajorIncident patch(String incidentSysId, Map<String, Object> fields) {
         if (properties.isMockMode()) {
             return fetch(incidentSysId);
@@ -165,6 +169,7 @@ public class ServiceNowMajorIncidentClient {
         }
     }
 
+    /** Fetches ordered work-note timeline entries for an incident from ServiceNow sys_journal_field. */
     public List<SnTimelineEntry> fetchTimeline(String incidentSysId) {
         if (properties.isMockMode() || incidentSysId == null || incidentSysId.isBlank()) {
             return List.of();
@@ -211,6 +216,7 @@ public class ServiceNowMajorIncidentClient {
         return entries;
     }
 
+    /** Translates ServiceNow HTTP 4xx responses into domain conflict or bad-request exceptions. */
     private RuntimeException translateError(HttpClientErrorException ex) {
         String body = ex.getResponseBodyAsString();
         String detail = body;
@@ -228,6 +234,7 @@ public class ServiceNowMajorIncidentClient {
         return new BadRequestException("ServiceNow rejected major incident update: " + detail);
     }
 
+    /** Converts a ServiceNow JSON incident node into an immutable {@link SnMajorIncident} record. */
     private SnMajorIncident toRecord(JsonNode n) {
         return new SnMajorIncident(
                 val(n, "sys_id"),
@@ -252,6 +259,7 @@ public class ServiceNowMajorIncidentClient {
                 val(n, "sys_updated_on"));
     }
 
+    /** Extracts the raw string value from a ServiceNow JSON field node. */
     private static String val(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isMissingNode() || child.isNull()) {
@@ -260,6 +268,7 @@ public class ServiceNowMajorIncidentClient {
         return child.isObject() ? child.path("value").asText("") : child.asText("");
     }
 
+    /** Extracts the display value (falling back to raw value) from a ServiceNow JSON field node. */
     private static String disp(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isMissingNode() || child.isNull()) {
@@ -272,11 +281,13 @@ public class ServiceNowMajorIncidentClient {
         return child.asText("");
     }
 
+    /** Builds the HTTP Basic Authorization header value from configured ServiceNow credentials. */
     private String basicAuth() {
         String raw = properties.getUsername() + ":" + properties.getPassword();
         return "Basic " + Base64.getEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Deserialized ServiceNow Major Incident representation. */
     public record SnMajorIncident(
             String sysId,
             String incidentNumber,
@@ -300,9 +311,11 @@ public class ServiceNowMajorIncidentClient {
             String updatedOn) {
     }
 
+    /** Paged result set returned by ServiceNow Major Incident queries. */
     public record PagedMajorIncidents(List<SnMajorIncident> items, long totalCount) {
     }
 
+    /** Deserialized ServiceNow journal entry representing a Major Incident timeline item. */
     public record SnTimelineEntry(String sysId, String entryType, String text, String authorName, String createdOn) {
     }
 }

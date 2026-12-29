@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 
+/** Renders a page header with title, optional breadcrumb, subtitle, and right-aligned action controls. */
 export function PageHeader({
   title,
   subtitle,

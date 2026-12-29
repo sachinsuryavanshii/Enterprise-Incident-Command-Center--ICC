@@ -48,9 +48,11 @@ resilience4j:
           - feign.FeignException$Conflict
 
 eureka:
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP_ADDRESS:false}
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
 
 management:
   endpoints:
@@ -69,7 +71,7 @@ springdoc:
 servicenow:
   enabled: ${SERVICENOW_ENABLED:true}
   mock-mode: ${SERVICENOW_MOCK_MODE:false}
-  instance-url: ${SERVICENOW_INSTANCE_URL:https://dev483826.service-now.com}
+  instance-url: ${SERVICENOW_INSTANCE_URL:https://dev488052.service-now.com}
   username: ${SERVICENOW_USERNAME:admin}
   password: ${SERVICENOW_PASSWORD:}
   auth-mode: ${SERVICENOW_AUTH_MODE:Basic}

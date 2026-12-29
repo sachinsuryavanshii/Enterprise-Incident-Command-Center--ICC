@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
+/** JPA entity tracking synchronization state between ServiceNow problems and ICC. */
 @Entity
 @Table(name = "problem_sync_mapping")
 public class ProblemSyncMapping {
@@ -40,9 +41,11 @@ public class ProblemSyncMapping {
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();
 
+    /** Default constructor required by JPA. */
     protected ProblemSyncMapping() {
     }
 
+    /** Creates a synced mapping record for a ServiceNow problem. */
     public ProblemSyncMapping(String problemNumber, String snSysId, String syncSource, String snUpdatedOn) {
         this.problemNumber = problemNumber;
         this.snSysId = snSysId;
@@ -54,50 +57,62 @@ public class ProblemSyncMapping {
         this.updatedAt = LocalDateTime.now();
     }
 
+    /** Returns the mapped ServiceNow problem number. */
     public String getProblemNumber() {
         return problemNumber;
     }
 
+    /** Updates the mapped ServiceNow problem number. */
     public void setProblemNumber(String problemNumber) {
         this.problemNumber = problemNumber;
     }
 
+    /** Returns the ServiceNow problem record sys_id. */
     public String getSnSysId() {
         return snSysId;
     }
 
+    /** Returns the current synchronization status label. */
     public String getSyncStatus() {
         return syncStatus;
     }
 
+    /** Sets the current synchronization status label. */
     public void setSyncStatus(String syncStatus) {
         this.syncStatus = syncStatus;
     }
 
+    /** Returns the origin of the latest sync update (for example, icc or servicenow). */
     public String getSyncSource() {
         return syncSource;
     }
 
+    /** Sets the origin of the latest sync update. */
     public void setSyncSource(String syncSource) {
         this.syncSource = syncSource;
     }
 
+    /** Returns the timestamp of the last successful sync. */
     public LocalDateTime getLastSyncedAt() {
         return lastSyncedAt;
     }
 
+    /** Sets the timestamp of the last successful sync. */
     public void setLastSyncedAt(LocalDateTime lastSyncedAt) {
         this.lastSyncedAt = lastSyncedAt;
     }
 
+    /** Returns the ServiceNow sys_updated_on string recorded during the last sync. */
     public String getSnUpdatedOn() {
         return snUpdatedOn;
     }
 
+    /** Sets the ServiceNow sys_updated_on string recorded during sync. */
     public void setSnUpdatedOn(String snUpdatedOn) {
         this.snUpdatedOn = snUpdatedOn;
     }
 
+    /** Updates the local record modification timestamp. */
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }

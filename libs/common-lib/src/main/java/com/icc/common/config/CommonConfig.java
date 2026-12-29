@@ -23,21 +23,33 @@ import com.icc.common.security.JwtAuthenticationFilter;
 import com.icc.common.web.CorrelationIdFilter;
 import com.icc.common.web.GlobalExceptionHandler;
 
+/**
+ * Shared Spring Web and Security configuration imported by ICC microservices and the API gateway.
+ */
 @Configuration
 @EnableMethodSecurity
 @Import({GlobalExceptionHandler.class, FeignForwardingConfig.class})
 public class CommonConfig {
 
+    /**
+     * Creates the {@link JwtVerifier} bean initialized with the configured HMAC JWT secret.
+     */
     @Bean
     public JwtVerifier jwtVerifier(@Value("${JWT_SECRET}") String secret) {
         return new JwtVerifier(secret);
     }
 
+    /**
+     * Creates the {@link ErrorResponseWriter} bean for writing JSON error responses from security filters.
+     */
     @Bean
     public ErrorResponseWriter errorResponseWriter(ObjectMapper objectMapper) {
         return new ErrorResponseWriter(objectMapper);
     }
 
+    /**
+     * Registers {@link CorrelationIdFilter} at highest precedence so correlation IDs are bound before all other filters.
+     */
     @Bean
     public FilterRegistrationBean<CorrelationIdFilter> correlationIdFilter() {
         FilterRegistrationBean<CorrelationIdFilter> registration =
@@ -46,6 +58,9 @@ public class CommonConfig {
         return registration;
     }
 
+    /**
+     * Configures stateless JWT and internal-service authentication, CORS, public endpoints, and JSON error handling.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,

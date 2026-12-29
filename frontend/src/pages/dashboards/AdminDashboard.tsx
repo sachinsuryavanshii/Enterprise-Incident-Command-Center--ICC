@@ -35,6 +35,7 @@ import {
 import { useDirectory } from '../../hooks/useDirectory';
 import { formatDateTime } from '../../utils/format';
 
+/** Renders the executive command dashboard with cross-service KPIs, trend charts, and recent incident tables. */
 export function AdminDashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();

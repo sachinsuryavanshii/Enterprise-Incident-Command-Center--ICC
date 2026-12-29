@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Maintains MySQL sync mappings (incident_number <-> sn_sys_id), sync cursors,
+ * Maintains MySQL sync mappings (incident_number {@code <->} sn_sys_id), sync cursors,
  * loop-prevention state (sync_source + sn_updated_on + last_synced_at),
  * webhook handling, polling fallback on sys_updated_on, and retry error logs.
  */
@@ -55,6 +55,16 @@ public class ServiceNowSyncService {
     private final SyncErrorLogRepository errorLogRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * Creates the synchronization service managing MySQL sync mappings, cursors, and error retry logs.
+     *
+     * @param properties ServiceNow integration properties
+     * @param client ServiceNow REST client
+     * @param auditService audit trail recorder
+     * @param mappingRepository repository for {@link IncidentSyncMapping}
+     * @param cursorRepository repository for {@link SyncCursor}
+     * @param errorLogRepository repository for {@link SyncErrorLog}
+     */
     public ServiceNowSyncService(ServiceNowProperties properties,
                                  ServiceNowClient client,
                                  AuditService auditService,
@@ -69,6 +79,15 @@ public class ServiceNowSyncService {
         this.errorLogRepository = errorLogRepository;
     }
 
+    /**
+     * Upserts a synchronized {@link IncidentSyncMapping} record and optionally records an audit event.
+     *
+     * @param remote remote ServiceNow incident snapshot
+     * @param source sync origin ({@code icc} or {@code servicenow})
+     * @param actorSysId optional user {@code sys_id} initiating the action
+     * @param action optional audit action name; skipped when {@code null}
+     * @return saved {@link IncidentSyncMapping}
+     */
     @Transactional
     public IncidentSyncMapping recordSynced(ServiceNowRemoteIncident remote, String source, String actorSysId, String action) {
         IncidentSyncMapping mapping = mappingRepository.findBySnSysId(remote.sysId())
@@ -103,6 +122,16 @@ public class ServiceNowSyncService {
         return saved;
     }
 
+    /**
+     * Marks any existing mapping as {@code SYNC_FAILED}, logs a {@link SyncErrorLog} for retry, and audits the failure.
+     *
+     * @param incidentNumber canonical incident number if known
+     * @param snSysId ServiceNow {@code sys_id} if known
+     * @param operation failed operation name
+     * @param payload request payload map to persist for retry
+     * @param ex exception describing the failure
+     * @param actorSysId user {@code sys_id} associated with the action
+     */
     @Transactional
     public void recordSyncFailure(String incidentNumber, String snSysId, String operation,
                                   Map<String, Object> payload, Exception ex, String actorSysId) {
@@ -123,6 +152,13 @@ public class ServiceNowSyncService {
                 incidentNumber != null ? incidentNumber : snSysId, shortDetail);
     }
 
+    /**
+     * Processes an inbound ServiceNow webhook by fetching the latest remote record and suppressing outbound echoes.
+     *
+     * @param payload webhook payload containing {@code sys_id} or {@code number}
+     * @return fetched remote ServiceNow incident
+     * @throws IllegalArgumentException if the payload or both identifiers are missing
+     */
     @Transactional
     public ServiceNowRemoteIncident processWebhook(ServiceNowWebhookPayload payload) {
         if (payload == null) {
@@ -147,6 +183,11 @@ public class ServiceNowSyncService {
         return remote;
     }
 
+    /**
+     * Polls ServiceNow for incidents updated since the stored watermark, updates mappings, advances the cursor, and retries errors.
+     *
+     * @return summary of polled, updated, created, and retried incidents
+     */
     @Transactional
     public ServiceNowSyncCycleResponse pollUpdatesAndRetry() {
         if (!properties.isEnabled() || properties.isMockMode()) {
@@ -197,6 +238,11 @@ public class ServiceNowSyncService {
         return new ServiceNowSyncCycleResponse(remoteUpdates.size(), updated, created, retried, syncedNumbers);
     }
 
+    /**
+     * Replays unresolved {@link SyncErrorLog} payloads below the configured retry cap against ServiceNow.
+     *
+     * @return number of failed sync entries successfully retried and resolved
+     */
     @Transactional
     public int retryFailedSyncs() {
         if (!properties.isEnabled() || properties.isMockMode()) {
@@ -230,10 +276,22 @@ public class ServiceNowSyncService {
         return retried;
     }
 
+    /**
+     * Lists unresolved sync error log entries ordered oldest first.
+     *
+     * @return list of open {@link SyncErrorLog} records
+     */
     public List<SyncErrorLog> listOpenErrors() {
         return errorLogRepository.findByResolvedFalseAndRetryCountLessThanOrderByIdAsc(100);
     }
 
+    /**
+     * Determines whether a remote update matches the last ICC-originated {@code sys_updated_on} timestamp.
+     *
+     * @param existing persisted sync mapping
+     * @param remote fetched ServiceNow incident
+     * @return {@code true} if the event is an echo of ICC's own outbound write
+     */
     private boolean isOutboundEcho(IncidentSyncMapping existing, ServiceNowRemoteIncident remote) {
         if (!SOURCE_ICC.equalsIgnoreCase(existing.getSyncSource())) {
             return false;
@@ -243,6 +301,12 @@ public class ServiceNowSyncService {
                 && existing.getSnUpdatedOn().equals(remote.updatedOn());
     }
 
+    /**
+     * Serializes a payload map to JSON, returning {@code null} if the payload is null or serialization fails.
+     *
+     * @param payload key-value payload map
+     * @return serialized JSON string or {@code null}
+     */
     private String serializeQuietly(Map<String, Object> payload) {
         if (payload == null) {
             return null;

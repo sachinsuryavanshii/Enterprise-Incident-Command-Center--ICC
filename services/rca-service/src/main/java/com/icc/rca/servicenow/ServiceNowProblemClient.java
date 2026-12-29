@@ -46,6 +46,7 @@ public class ServiceNowProblemClient {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private volatile ProblemMetadataResponse metadataCache;
 
+    /** Creates the REST client configured with ServiceNow connection and read timeouts. */
     public ServiceNowProblemClient(ServiceNowProblemProperties properties, RestClient.Builder restClientBuilder) {
         this.properties = properties;
         HttpClient httpClient = HttpClient.newBuilder()
@@ -56,6 +57,7 @@ public class ServiceNowProblemClient {
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
     }
 
+    /** Creates a new ServiceNow problem record and translates HTTP 4xx validation or conflict errors. */
     public SnProblemRecord createProblem(Map<String, Object> payload) {
         if (properties.isMockMode()) {
             return new SnProblemRecord(UUID.randomUUID().toString().replace("-", ""), "PRB0010001",
@@ -84,6 +86,7 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Updates fields on an existing ServiceNow problem record and returns the updated state. */
     public SnProblemRecord patchProblem(String prbSysId, Map<String, Object> payload) {
         if (properties.isMockMode()) {
             return fetchProblem(prbSysId);
@@ -108,6 +111,7 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Links a ServiceNow incident record to a Problem via the {@code u_problem} reference field. */
     public void linkIncidentToProblem(String incidentSysId, String problemSysId) {
         if (properties.isMockMode() || incidentSysId == null || incidentSysId.isBlank()) {
             return;
@@ -122,6 +126,7 @@ public class ServiceNowProblemClient {
                 .toBodilessEntity();
     }
 
+    /** Fetches a single Problem record from ServiceNow by sys_id or PRB number. */
     public SnProblemRecord fetchProblem(String sysIdOrNumber) {
         if (properties.isMockMode()) {
             String num = sysIdOrNumber != null && sysIdOrNumber.startsWith("PRB") ? sysIdOrNumber : "PRB0010001";
@@ -159,6 +164,7 @@ public class ServiceNowProblemClient {
         return paged.items().get(0);
     }
 
+    /** Queries ServiceNow problem records matching an optional encoded query with pagination. */
     public PagedProblems queryProblems(String query, int offset, int limit) {
         if (properties.isMockMode()) {
             return new PagedProblems(List.of(), 0);
@@ -197,6 +203,7 @@ public class ServiceNowProblemClient {
         return new PagedProblems(items, total);
     }
 
+    /** Fetches incidents linked to the given Problem via {@code u_problem} or {@code first_reported_by_task}. */
     public List<LinkedIncidentSummary> fetchLinkedIncidents(String prbSysId, String firstReportedTaskSysId) {
         if (properties.isMockMode()) {
             return List.of();
@@ -232,6 +239,7 @@ public class ServiceNowProblemClient {
         return out;
     }
 
+    /** Fetches comments and work notes for a Problem from ServiceNow {@code sys_journal_field}. */
     public List<SnProblemJournalEntry> fetchComments(String prbSysId) {
         if (properties.isMockMode() || prbSysId == null || prbSysId.isBlank()) {
             return List.of();
@@ -267,6 +275,7 @@ public class ServiceNowProblemClient {
         return out;
     }
 
+    /** Appends a comment or work note entry to a Problem in ServiceNow. */
     public void addComment(String prbSysId, String element, String text) {
         if (properties.isMockMode()) {
             return;
@@ -280,6 +289,7 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Executes a Problem workflow state transition via the ServiceNow scripted REST API. */
     public SnProblemRecord transitionProblem(String prbSysId, String targetState, String assignedToSysId, String workNotes) {
         if (properties.isMockMode()) {
             return fetchProblem(prbSysId);
@@ -308,6 +318,7 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Executes a Problem Task state transition via the ServiceNow scripted REST API and reloads it. */
     public SnProblemTaskRecord transitionTask(String taskSysId, String targetState, String closeNotes) {
         if (properties.isMockMode()) {
             return new SnProblemTaskRecord(taskSysId, "PTASK0010001", "", "", "", "", "", targetState,
@@ -345,10 +356,11 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Returns the normalized scripted workflow REST base path with leading slash and no trailing slash. */
     private String normalizedWorkflowBaseUri() {
         String uri = properties.getProblemWorkflowBaseUri();
         if (uri == null || uri.isBlank()) {
-            return "/api/2316129/icc_problem";
+            return "/api/2320356/icc_problem";
         }
         String trimmed = uri.trim();
         if (!trimmed.startsWith("/")) {
@@ -357,6 +369,7 @@ public class ServiceNowProblemClient {
         return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
     }
 
+    /** Fetches ordered corrective action tasks belonging to a ServiceNow Problem. */
     public List<SnProblemTaskRecord> fetchTasksForProblem(String prbSysId) {
         if (properties.isMockMode()) {
             return List.of();
@@ -371,6 +384,7 @@ public class ServiceNowProblemClient {
         return queryTasks(uri);
     }
 
+    /** Counts non-closed {@code problem_task} records in ServiceNow using {@code X-Total-Count}. */
     public long countOpenTasks() {
         if (properties.isMockMode()) {
             return 0;
@@ -398,6 +412,7 @@ public class ServiceNowProblemClient {
         return 0;
     }
 
+    /** Creates a new {@code problem_task} record in ServiceNow and translates HTTP 4xx errors. */
     public SnProblemTaskRecord createTask(Map<String, Object> payload) {
         if (properties.isMockMode()) {
             return new SnProblemTaskRecord(UUID.randomUUID().toString().replace("-", ""), "PTASK0010001",
@@ -426,6 +441,7 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Patches fields on an existing {@code problem_task} record in ServiceNow. */
     public SnProblemTaskRecord patchTask(String taskSysId, Map<String, Object> payload) {
         if (properties.isMockMode()) {
             return new SnProblemTaskRecord(taskSysId, "PTASK0010001", "", "", "", "", "", "157", "Closed");
@@ -450,6 +466,7 @@ public class ServiceNowProblemClient {
         }
     }
 
+    /** Returns cached or live ServiceNow choice metadata for Problem and task states and RCA categories. */
     public ProblemMetadataResponse metadata() {
         if (metadataCache != null) {
             return metadataCache;
@@ -474,6 +491,7 @@ public class ServiceNowProblemClient {
         return built;
     }
 
+    /** Queries active English choice options for the given ServiceNow table and field. */
     private List<StatusChoice> fetchChoices(String table, String element) {
         URI uri = UriComponentsBuilder
                 .fromUriString(properties.normalizedBaseUrl() + "/api/now/table/sys_choice")
@@ -500,6 +518,7 @@ public class ServiceNowProblemClient {
         return list;
     }
 
+    /** Executes a ServiceNow {@code problem_task} query URI and maps each JSON item to a task record. */
     private List<SnProblemTaskRecord> queryTasks(URI uri) {
         JsonNode resp = restClient.get()
                 .uri(uri)
@@ -516,6 +535,7 @@ public class ServiceNowProblemClient {
         return out;
     }
 
+    /** Translates ServiceNow HTTP 4xx errors into domain conflict or bad-request exceptions. */
     private RuntimeException translateError(HttpClientErrorException ex) {
         String body = ex.getResponseBodyAsString();
         String detail = body;
@@ -538,6 +558,7 @@ public class ServiceNowProblemClient {
         return new BadRequestException("ServiceNow rejected problem update: " + detail);
     }
 
+    /** Maps a ServiceNow JSON problem node into an immutable {@link SnProblemRecord}. */
     private SnProblemRecord toProblem(JsonNode n) {
         String stateCode = val(n, "state");
         String stateLabel = disp(n, "state");
@@ -566,6 +587,7 @@ public class ServiceNowProblemClient {
                 val(n, "closed_at"));
     }
 
+    /** Maps a ServiceNow JSON task node into an immutable {@link SnProblemTaskRecord}. */
     private SnProblemTaskRecord toTask(JsonNode n) {
         String code = val(n, "state");
         String label = disp(n, "state");
@@ -584,6 +606,7 @@ public class ServiceNowProblemClient {
                 label);
     }
 
+    /** Maps an ICC status label or state code to the corresponding ServiceNow Problem state code. */
     public static String toServiceNowProblemState(String raw) {
         if (raw == null || raw.isBlank()) {
             return "101";
@@ -599,6 +622,7 @@ public class ServiceNowProblemClient {
         };
     }
 
+    /** Maps an ICC action status label or code to the corresponding ServiceNow {@code problem_task} state code. */
     public static String toServiceNowTaskState(String raw) {
         if (raw == null || raw.isBlank()) {
             return "151";
@@ -612,6 +636,7 @@ public class ServiceNowProblemClient {
         };
     }
 
+    /** Resolves a fallback human-readable label for standard ServiceNow Problem state codes. */
     private static String stateLabelFor(String code) {
         return switch (code) {
             case "101" -> "New";
@@ -624,6 +649,7 @@ public class ServiceNowProblemClient {
         };
     }
 
+    /** Strips HTML tags and normalizes whitespace in ServiceNow rich-text field values. */
     private static String stripHtml(String s) {
         if (s == null || s.isBlank()) {
             return "";
@@ -631,6 +657,7 @@ public class ServiceNowProblemClient {
         return s.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
     }
 
+    /** Extracts the raw string value from a ServiceNow JSON field node. */
     private static String val(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isMissingNode() || child.isNull()) {
@@ -639,6 +666,7 @@ public class ServiceNowProblemClient {
         return child.isObject() ? child.path("value").asText("") : child.asText("");
     }
 
+    /** Extracts the display value (falling back to raw value) from a ServiceNow JSON field node. */
     private static String disp(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isMissingNode() || child.isNull()) {
@@ -651,11 +679,13 @@ public class ServiceNowProblemClient {
         return child.asText("");
     }
 
+    /** Builds the HTTP Basic Authorization header value from configured ServiceNow credentials. */
     private String basicAuth() {
         String raw = properties.getUsername() + ":" + properties.getPassword();
         return "Basic " + Base64.getEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Deserialized ServiceNow Problem record. */
     public record SnProblemRecord(
             String sysId, String number, String title, String description,
             String stateCode, String stateLabel, String causeNotes, String fixNotes,
@@ -665,15 +695,18 @@ public class ServiceNowProblemClient {
             String assignedToName, String createdOn, String updatedOn, String closedAt) {
     }
 
+    /** Deserialized ServiceNow {@code problem_task} record. */
     public record SnProblemTaskRecord(
             String sysId, String number, String problemSysId, String description,
             String ownerSysId, String ownerName, String dueDate, String stateCode, String statusLabel) {
     }
 
+    /** Deserialized ServiceNow journal entry for a Problem comment or work note. */
     public record SnProblemJournalEntry(
             String sysId, String type, String body, String authorName, String createdOn) {
     }
 
+    /** Paged result set returned by ServiceNow Problem queries. */
     public record PagedProblems(List<SnProblemRecord> items, long totalCount) {
     }
 }

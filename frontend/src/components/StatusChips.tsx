@@ -3,6 +3,7 @@ import { Cloud, CloudOff, AlertTriangle } from 'lucide-react';
 
 type ChipColors = NonNullable<ChipProps['color']>;
 
+/** Renders an outlined status chip for an incident workflow state. */
 export function IncidentStateChip({ state, label }: { state?: string | null; label?: string | null }) {
   const map: Record<string, { label: string; color: ChipColors }> = {
     NEW: { label: 'New', color: 'info' },
@@ -17,6 +18,7 @@ export function IncidentStateChip({ state, label }: { state?: string | null; lab
   return <Chip size="small" label={label || cfg.label} color={cfg.color} variant="outlined" />;
 }
 
+/** Renders a color-coded badge for ServiceNow priority levels P1 through P5. */
 export function PriorityChip({ priority }: { priority?: number | null }) {
   const map: Record<number, { label: string; bg: string; fg: string; border: string }> = {
     1: { label: 'P1 Critical', bg: '#fef2f2', fg: '#b91c1c', border: '#fecaca' },
@@ -40,6 +42,7 @@ export function PriorityChip({ priority }: { priority?: number | null }) {
   );
 }
 
+/** Renders a chip indicating ServiceNow synchronization status (Synced, Sync Failed, or Local Only). */
 export function SyncStatusChip({ status }: { status?: string | null; number?: string | null }) {
   if (status === 'SYNCED') {
     return (
@@ -71,6 +74,7 @@ export function SyncStatusChip({ status }: { status?: string | null; number?: st
   );
 }
 
+/** Renders a status chip for a Major Incident lifecycle state, including its MI number when non-proposed. */
 export function MajorIncidentStatusChip({
   status,
   majorIncidentNumber,
@@ -91,6 +95,7 @@ export function MajorIncidentStatusChip({
   return <Chip size="small" label={text} color={cfg.color} />;
 }
 
+/** Renders an optional badge highlighting an incident's Major Incident proposal or war-room status. */
 export function MajorIncidentProposalBadge({
   majorIncidentState,
   majorIncidentNumber,
@@ -119,6 +124,7 @@ export function MajorIncidentProposalBadge({
   );
 }
 
+/** Renders an outlined status chip for a Problem or RCA workflow state. */
 export function ProblemStatusChip({ status }: { status?: string | null }) {
   const key = status?.trim().toUpperCase() ?? '';
   const map: Record<string, { label: string; color: ChipColors }> = {
@@ -135,6 +141,7 @@ export function ProblemStatusChip({ status }: { status?: string | null }) {
   return <Chip size="small" label={cfg.label} color={cfg.color} variant="outlined" />;
 }
 
+/** Renders a status chip for a problem corrective action task. */
 export function ActionStatusChip({ status }: { status?: string | null }) {
   const upper = status?.trim().toUpperCase() ?? '';
   const isDone = upper === 'DONE' || upper === 'CLOSED' || upper === 'COMPLETE';
@@ -149,6 +156,7 @@ export function ActionStatusChip({ status }: { status?: string | null }) {
   );
 }
 
+/** Renders a role or primary group chip for the current user in the top application bar. */
 export function RoleChip({ group, roles }: { group?: string | null; roles?: string[] | null }) {
   const label = group || (roles && roles.length ? roles.join(', ') : 'User');
   const isAdmin = group === 'Administration_ICC';

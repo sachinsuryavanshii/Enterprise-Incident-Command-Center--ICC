@@ -9,6 +9,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 })
 class DashboardServiceApplicationTests {
 
+    /**
+     * Verifies the dashboard service Spring application context loads cleanly.
+     */
     @Test
     void contextLoads() {
     }

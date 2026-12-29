@@ -1,0 +1,11 @@
+JWT_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+icc:
+  cors:
+    allowed-origin: http://localhost:5173
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false

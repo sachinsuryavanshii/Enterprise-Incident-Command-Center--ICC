@@ -32,6 +32,9 @@ class ApiGatewayApplicationTests {
     @Autowired
     private MockMvc mockMvc;
 
+    /**
+     * Generates a signed test JWT carrying ITIL claims using the provided signing secret.
+     */
     private String token(String secret) {
         return Jwts.builder()
                 .subject("77da864e83745f10f6f75529feaad3e2")
@@ -47,12 +50,18 @@ class ApiGatewayApplicationTests {
                 .compact();
     }
 
+    /**
+     * Verifies the actuator health endpoint is accessible without authentication.
+     */
     @Test
     void health_isOpenWithoutToken() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk());
     }
 
+    /**
+     * Verifies unauthenticated requests to protected paths return a JSON 401 with a correlation ID header.
+     */
     @Test
     void protectedPath_withoutToken_gets401InErrorFormat() throws Exception {
         mockMvc.perform(get("/api/incidents"))
@@ -62,6 +71,9 @@ class ApiGatewayApplicationTests {
                 .andExpect(header().exists("X-Correlation-Id"));
     }
 
+    /**
+     * Verifies requests bearing a token signed with an untrusted secret return HTTP 401.
+     */
     @Test
     void forgedToken_gets401() throws Exception {
         mockMvc.perform(get("/api/incidents")
@@ -70,6 +82,9 @@ class ApiGatewayApplicationTests {
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
+    /**
+     * Verifies valid tokens pass gateway security and return 503 when no downstream instance is registered.
+     */
     @Test
     void validToken_passesSecurityAndIsRouted() throws Exception {
         // No service is registered in this test, so the route is found but has no instance: 503.
@@ -78,6 +93,9 @@ class ApiGatewayApplicationTests {
                 .andExpect(status().isServiceUnavailable());
     }
 
+    /**
+     * Verifies internal service paths are not routed publicly through the gateway and return HTTP 404.
+     */
     @Test
     void internalPath_isNotRouted() throws Exception {
         mockMvc.perform(get("/internal/incidents/1")
@@ -85,6 +103,9 @@ class ApiGatewayApplicationTests {
                 .andExpect(status().isNotFound());
     }
 
+    /**
+     * Verifies CORS preflight requests from the configured frontend origin succeed without authentication.
+     */
     @Test
     void corsPreflight_fromTheReactOrigin_isAllowedWithoutToken() throws Exception {
         mockMvc.perform(options("/api/incidents")
@@ -95,6 +116,9 @@ class ApiGatewayApplicationTests {
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173"));
     }
 
+    /**
+     * Verifies CORS preflight requests from disallowed origins are rejected with HTTP 403.
+     */
     @Test
     void corsPreflight_fromAnotherOrigin_isRefused() throws Exception {
         mockMvc.perform(options("/api/incidents")

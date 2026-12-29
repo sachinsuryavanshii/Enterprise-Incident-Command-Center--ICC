@@ -26,6 +26,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
 
+/**
+ * REST controller exposing ServiceNow integration health, diagnostic queries,
+ * sync error inspection, manual polling, and inbound webhook ingestion.
+ */
 @RestController
 @RequestMapping("/api/incidents/servicenow")
 public class ServiceNowController {
@@ -35,6 +39,14 @@ public class ServiceNowController {
     private final ServiceNowSyncService syncService;
     private final IncidentService incidentService;
 
+    /**
+     * Creates a ServiceNow integration controller.
+     *
+     * @param properties ServiceNow integration properties
+     * @param client ServiceNow REST API client
+     * @param syncService bidirectional synchronization service
+     * @param incidentService incident orchestration service
+     */
     public ServiceNowController(ServiceNowProperties properties,
                                 ServiceNowClient client,
                                 ServiceNowSyncService syncService,
@@ -45,6 +57,11 @@ public class ServiceNowController {
         this.incidentService = incidentService;
     }
 
+    /**
+     * Returns the current ServiceNow integration configuration status.
+     *
+     * @return integration status summary
+     */
     @GetMapping("/status")
     @PreAuthorize("hasRole('itil')")
     public ServiceNowStatusResponse status() {
@@ -56,30 +73,59 @@ public class ServiceNowController {
                 properties.isCredentialsConfigured());
     }
 
+    /**
+     * Tests live or mocked connectivity to the ServiceNow Table API.
+     *
+     * @return connection test result with latency and sample record count
+     */
     @PostMapping("/test")
     @PreAuthorize("hasRole('itil')")
     public ServiceNowConnectionTestResponse testConnection() {
         return client.testConnection();
     }
 
+    /**
+     * Fetches the most recently updated incidents directly from ServiceNow.
+     *
+     * @param limit maximum number of incidents to return (1 to 50)
+     * @return list of remote ServiceNow incident records
+     */
     @GetMapping("/recent")
     @PreAuthorize("hasRole('itil')")
     public List<ServiceNowRemoteIncident> recent(@RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
         return client.listRecentIncidents(limit);
     }
 
+    /**
+     * Lists unresolved ServiceNow synchronization errors eligible for inspection or retry.
+     *
+     * @return list of open sync error logs
+     */
     @GetMapping("/errors")
     @PreAuthorize("hasRole('itil')")
     public List<SyncErrorLog> errors() {
         return syncService.listOpenErrors();
     }
 
+    /**
+     * Triggers an immediate incremental ServiceNow poll and failed-sync retry cycle.
+     *
+     * @return summary counts of polled, created, updated, and retried records
+     */
     @PostMapping("/poll")
     @PreAuthorize("hasRole('itil')")
     public ServiceNowSyncCycleResponse pollNow() {
         return syncService.pollUpdatesAndRetry();
     }
 
+    /**
+     * Ingests an inbound ServiceNow webhook event after validating the webhook secret or ITIL JWT auth.
+     *
+     * @param payload ServiceNow webhook notification payload
+     * @param providedSecret optional {@code X-ICC-Webhook-Secret} header value
+     * @return synchronized incident response
+     * @throws ForbiddenException if the configured webhook secret does not match and caller lacks ITIL auth
+     */
     @PostMapping("/webhook")
     public IncidentResponse webhook(
             @RequestBody ServiceNowWebhookPayload payload,

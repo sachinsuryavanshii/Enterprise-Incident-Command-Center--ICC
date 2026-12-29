@@ -34,12 +34,14 @@ class UserServiceTest {
     private UserService userService;
     private DirectoryComplianceService complianceService;
 
+    /** Initializes {@link UserService} and {@link DirectoryComplianceService} with mocked dependencies. */
     @BeforeEach
     void setUp() {
         userService = new UserService(identityClient);
         complianceService = new DirectoryComplianceService(identityClient, auditService);
     }
 
+    /** Verifies user profile and admin user queries read from the ServiceNow directory snapshot. */
     @Test
     void getMeAndDirectory_readFromServiceNowSnapshot() {
         SnGroupRecord net = new SnGroupRecord("sn-g-2", "Network", "Network", List.of("itil"), true);
@@ -58,6 +60,7 @@ class UserServiceTest {
         assertTrue(adminUsers.get(0).groupCompliant());
     }
 
+    /** Verifies compliance evaluation flags users without groups and groups without roles as non-compliant. */
     @Test
     void complianceCheck_flagsUsersWithoutGroupAndGroupsWithoutRoles() {
         SnGroupRecord badGroup = new SnGroupRecord("sn-g-99", "Broken_Group", "", List.of(), true);

@@ -11,10 +11,12 @@ public class RbacComplianceHealthIndicator implements HealthIndicator {
 
     private final DirectoryComplianceService complianceService;
 
+    /** Creates the health indicator backed by the directory compliance service. */
     public RbacComplianceHealthIndicator(DirectoryComplianceService complianceService) {
         this.complianceService = complianceService;
     }
 
+    /** Evaluates cached directory RBAC compliance and maps violations or errors to Actuator health status. */
     @Override
     public Health health() {
         try {

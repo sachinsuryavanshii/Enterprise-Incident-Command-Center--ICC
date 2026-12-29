@@ -11,6 +11,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+/** Spring Boot entry point for the Major Incident service. */
 @SpringBootApplication
 @Import({CommonConfig.class, AuditConfig.class})
 @EnableConfigurationProperties(ServiceNowMajorIncidentProperties.class)
@@ -19,6 +20,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EnableJpaRepositories({"com.icc.majorincident.repository", "com.icc.common.audit"})
 public class MajorIncidentServiceApplication {
 
+    /** Starts the Major Incident Spring Boot application context. */
     public static void main(String[] args) {
         SpringApplication.run(MajorIncidentServiceApplication.class, args);
     }

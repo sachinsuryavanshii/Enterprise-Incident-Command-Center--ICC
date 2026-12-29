@@ -1,6 +1,8 @@
 {
   "info": {
-    "name": "ICC manual API tests (choose role and IDs)",
+    "name": "ICC Command - End-to-End API Test Collection",
+    "_postman_id": "a7b8c9d0-1122-4455-8899-icc2026000001",
+    "description": "Complete step-by-step Postman collection for ICC Command (API Gateway on http://localhost:8080, backed by ServiceNow + Spring Cloud microservices). Run folders 0 -> 5 in order (or use Postman Collection Runner): Login steps auto-save {{token}} and creation steps auto-capture incidentId, incidentNumber, majorIncidentId, problemId, and actionId.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -13,45 +15,49 @@
       }
     ]
   },
-  "variable": [
+  "event": [
     {
-      "key": "baseUrl",
-      "value": "http://localhost:8080"
-    },
-    {
-      "key": "token",
-      "value": ""
-    },
-    {
-      "key": "id",
-      "value": "1"
-    },
-    {
-      "key": "actionId",
-      "value": "1"
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const d = new Date(Date.now() + 7 * 86400000);",
+          "pm.collectionVariables.set('futureDate', d.toISOString().slice(0, 10));"
+        ]
+      }
     }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "futureDate", "value": "2026-12-31" },
+    { "key": "networkEngineerSysId", "value": "77da864e83745f10f6f75529feaad3e2" },
+    { "key": "adminSysId", "value": "87da864e83745f10f6f75529feaad396" },
+    { "key": "databaseGroupSysId", "value": "287ee6fea9fe198100ada7950d0b1b73" },
+    { "key": "incidentId", "value": "" },
+    { "key": "incidentNumber", "value": "" },
+    { "key": "miIncidentId", "value": "" },
+    { "key": "miIncidentNumber", "value": "" },
+    { "key": "majorIncidentId", "value": "" },
+    { "key": "majorIncidentNumber", "value": "" },
+    { "key": "problemId", "value": "" },
+    { "key": "problemNumber", "value": "" },
+    { "key": "actionId", "value": "" }
   ],
   "item": [
     {
-      "name": "0 Login (select one)",
+      "name": "0. Authentication (Standalone Role Logins)",
       "item": [
         {
-          "name": "Login employee1",
+          "name": "0.1 Login Employee (Ananya Iyer)",
           "request": {
             "method": "POST",
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/api/auth/login",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "body": {
               "mode": "raw",
-              "raw": "{\"username\": \"employee1\", \"password\": \"Icc@Demo2026\"}"
+              "raw": "{\n  \"email\": \"ananya@icc.com\",\n  \"password\": \"iccDemo@2026\"\n}"
             }
           },
           "event": [
@@ -59,30 +65,25 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"
+                  "pm.test('Login Employee HTTP 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('JWT token returned', () => pm.expect(j.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('token', j.token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login net.engineer",
+          "name": "0.2 Login Service Desk Engineer (Priya Nair)",
           "request": {
             "method": "POST",
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/api/auth/login",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "body": {
               "mode": "raw",
-              "raw": "{\"username\": \"net.engineer\", \"password\": \"Icc@Demo2026\"}"
+              "raw": "{\n  \"email\": \"priya@icc.com\",\n  \"password\": \"iccDemo@2026\"\n}"
             }
           },
           "event": [
@@ -90,30 +91,24 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"
+                  "pm.test('Login Service Desk HTTP 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('token', j.token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login admin",
+          "name": "0.3 Login Network Engineer (Sai Vivek)",
           "request": {
             "method": "POST",
-            "auth": {
-              "type": "noauth"
-            },
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/api/auth/login",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "body": {
               "mode": "raw",
-              "raw": "{\"username\": \"admin\", \"password\": \"Icc@Demo2026\"}"
+              "raw": "{\n  \"email\": \"sai@icc.com\",\n  \"password\": \"iccDemo@2026\"\n}"
             }
           },
           "event": [
@@ -121,8 +116,36 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"
+                  "pm.test('Login Network Engineer HTTP 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('token', j.token);",
+                  "if (j.user && j.user.snUserSysId) pm.collectionVariables.set('networkEngineerSysId', j.user.snUserSysId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "0.4 Login Admin / MIM / Problem Manager (Mohit Bali)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mohit@icc.com\",\n  \"password\": \"iccDemo@2026\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login Admin HTTP 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('token', j.token);",
+                  "if (j.user && j.user.snUserSysId) pm.collectionVariables.set('adminSysId', j.user.snUserSysId);"
                 ]
               }
             }
@@ -131,22 +154,326 @@
       ]
     },
     {
-      "name": "assignment",
+      "name": "1. Directory, Metadata & Subcategories",
       "item": [
         {
-          "name": "PUT /api/assignment-rules/{id}",
+          "name": "1.0 Login Admin (Mohit Bali)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"mohit@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.1 GET /api/users/me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has group & roles', () => { const u = pm.response.json(); pm.expect(u.groups).to.be.an('array').and.not.empty; pm.expect(u.roles).to.be.an('array').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 GET /api/users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 GET /api/teams",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teams"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const teams = pm.response.json();",
+                  "const db = teams.find(t => t.name === 'Database');",
+                  "if (db) pm.collectionVariables.set('databaseGroupSysId', db.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 GET /api/admin/compliance (Admin only)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/compliance"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Guideline 7 compliant', () => pm.expect(pm.response.json().compliant).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 GET /api/incidents/metadata",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/incidents/metadata"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.6 GET /api/incidents/subcategories?category=network",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/incidents/subcategories?category=network"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Subcategories loaded from ServiceNow', () => pm.expect(pm.response.json().subcategories).to.be.an('array').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.7 GET /api/catalog/items",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/catalog/items"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.8 GET /api/problems/metadata",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/problems/metadata"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Live SN rootCauseCategories loaded', () => pm.expect(pm.response.json().rootCauseCategories).to.be.an('array').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Incident Lifecycle & Reopen Flow",
+      "item": [
+        {
+          "name": "2.1 Login Employee (Ananya Iyer)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"ananya@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Create Incident (Network / VPN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shortDescription\": \"Postman API Test - VPN Gateway Drop\",\n  \"description\": \"Testing Incident creation, subcategory sync, and reopen flow via Postman.\",\n  \"category\": \"network\",\n  \"subcategory\": \"vpn\",\n  \"impact\": 1,\n  \"urgency\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('incidentId', j.id);",
+                  "pm.collectionVariables.set('incidentNumber', j.number);",
+                  "pm.test('Auto-routed to Network P1', () => { pm.expect(j.assignedGroupName).to.eql('Network'); pm.expect(j.priority).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 Get Incident Details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Login Network Engineer (Sai Vivek)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"sai@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Accept Incident (New -> In Progress)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is In Progress (2)', () => pm.expect(pm.response.json().state).to.eql('2'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 Add Work Note",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"WORK_NOTE\",\n  \"body\": \"Checked tunnel counters via Postman workflow test.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Created HTTP 201', () => pm.response.to.have.status(201));"] }
+            }
+          ]
+        },
+        {
+          "name": "2.7 Resolve Incident (In Progress -> Resolved)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/resolve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionCode\": \"Resolved – Permanent Fix Applied\",\n  \"resolutionNotes\": \"Restarted primary IPSec daemon and cleared stale routes.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is Resolved (6)', () => pm.expect(pm.response.json().state).to.eql('6'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.8 Reopen Incident (Resolved -> In Progress)",
           "request": {
             "method": "PUT",
-            "url": "{{baseUrl}}/api/assignment-rules/{{id}}",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentNumber}}/reopen",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"teamId\": 1\n}"
+              "raw": "{\n  \"reason\": \"Tunnel flapped again after 5 minutes; reopening for verification.\"\n}"
             }
           },
           "event": [
@@ -154,220 +481,22 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Reopened to In Progress (2)', () => pm.expect(pm.response.json().state).to.eql('2'));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /api/users",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/users",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/users/me",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/users/me",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/teams",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/teams",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/assignment/audit",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/assignment/audit",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/assignment-rules",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/assignment-rules",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "dashboard",
-      "item": [
-        {
-          "name": "GET /api/dashboard/trends",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/dashboard/trends",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/dashboard/summary",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/dashboard/summary",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "incident",
-      "item": [
-        {
-          "name": "GET /api/incidents",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/incidents",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/incidents",
+          "name": "2.9 Re-Resolve Incident",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/incidents",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/resolve",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shortDescription\": \"Network down\",\n  \"description\": \"Floor 3 offline\",\n  \"category\": \"Network\",\n  \"impact\": 1,\n  \"urgency\": 1\n}"
+              "raw": "{\n  \"resolutionCode\": \"Resolved – Permanent Fix Applied\",\n  \"resolutionNotes\": \"Applied MTU 1360 clamp and confirmed stability.\"\n}"
             }
           },
           "event": [
@@ -375,463 +504,86 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is Resolved (6)', () => pm.expect(pm.response.json().state).to.eql('6'));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /api/incidents/{id}/resolve",
+          "name": "2.10 Close Incident (Resolved -> Closed)",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/incidents/{{id}}/resolve",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"resolutionCode\": \"Fixed\",\n  \"resolutionNotes\": \"Restored connectivity\"\n}"
-            }
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/close"
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is Closed (7)', () => pm.expect(pm.response.json().state).to.eql('7'));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /api/incidents/{id}/reassign",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/incidents/{{id}}/reassign",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"teamId\": 1\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/incidents/{id}/comments",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/incidents/{{id}}/comments",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"type\": \"WORK_NOTE\",\n  \"body\": \"Investigating\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/incidents/{id}/close",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/incidents/{{id}}/close",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/incidents/{id}/accept",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/incidents/{{id}}/accept",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/incidents/{id}",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/incidents/{{id}}",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "PATCH /api/incidents/{id}",
-          "request": {
-            "method": "PATCH",
-            "url": "{{baseUrl}}/api/incidents/{{id}}",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/incidents/audit",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/incidents/audit",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "major-incident",
-      "item": [
-        {
-          "name": "GET /api/major-incidents",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/major-incidents",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/major-incidents",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/major-incidents",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"incidentId\": 1,\n  \"summary\": \"Network outage\",\n  \"impactSummary\": \"Floor 3 offline\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/major-incidents/{id}/timeline",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/major-incidents/{{id}}/timeline",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"text\": \"Example\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "PATCH /api/major-incidents/{id}/status",
-          "request": {
-            "method": "PATCH",
-            "url": "{{baseUrl}}/api/major-incidents/{{id}}/status",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"DECLARED\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/major-incidents/{id}",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/major-incidents/{{id}}",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GET /api/major-incidents/audit",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/major-incidents/audit",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "rca",
-      "item": [
-        {
-          "name": "PUT /api/problems/{id}/rca",
+          "name": "2.11 [Negative] Reopen Closed Incident (Expects 409)",
           "request": {
             "method": "PUT",
-            "url": "{{baseUrl}}/api/problems/{{id}}/rca",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentNumber}}/reopen",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"rootCause\": \"Switch failure\",\n  \"rootCauseCategory\": \"Hardware\",\n  \"workaround\": \"Replace switch\"\n}"
+              "raw": "{\n  \"reason\": \"Should fail because Closed incidents cannot be reopened.\"\n}"
             }
           },
           "event": [
             {
               "listen": "test",
               "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
+                "exec": ["pm.test('Rejected with HTTP 409', () => pm.response.to.have.status(409));"]
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "3. Major Incident Proposal & Declaration Flow",
+      "item": [
         {
-          "name": "GET /api/problems",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/problems",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /api/problems",
+          "name": "3.1 Login Employee (Ananya Iyer)",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/problems",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Network failure\",\n  \"description\": \"Investigate outage\",\n  \"incidentIds\": [\n    1\n  ]\n}"
-            }
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"ananya@icc.com\", \"password\": \"iccDemo@2026\"}" }
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "POST /api/problems/{id}/actions",
+          "name": "3.2 Create Incident for Major Incident Flow",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/problems/{{id}}/actions",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"Example\",\n  \"ownerId\": 1,\n  \"dueDate\": \"Example\"\n}"
+              "raw": "{\n  \"shortDescription\": \"Postman API Test - Core Router Outage\",\n  \"description\": \"Multi-branch outage affecting ERP and payment connectivity.\",\n  \"category\": \"network\",\n  \"subcategory\": \"connectivity\",\n  \"impact\": 1,\n  \"urgency\": 1\n}"
             }
           },
           "event": [
@@ -839,53 +591,58 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));"
+                  "pm.test('Created HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('miIncidentId', j.id);",
+                  "pm.collectionVariables.set('miIncidentNumber', j.number);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "PATCH /api/problems/{id}/status",
+          "name": "3.3 Login Network Engineer (Sai Vivek)",
           "request": {
-            "method": "PATCH",
-            "url": "{{baseUrl}}/api/problems/{{id}}/status",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"DRAFT\"\n}"
-            }
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"sai@icc.com\", \"password\": \"iccDemo@2026\"}" }
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "PATCH /api/problems/{id}/actions/{actionId}",
+          "name": "3.4 Accept Incident (Required Before Proposing MI)",
           "request": {
-            "method": "PATCH",
-            "url": "{{baseUrl}}/api/problems/{{id}}/actions/{{actionId}}",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "method": "POST",
+            "url": "{{baseUrl}}/api/incidents/{{miIncidentId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "3.5 Propose Major Incident (Engineer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{miIncidentNumber}}/propose-major",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"OPEN\"\n}"
+              "raw": "{\n  \"reason\": \"Over 600 regional users unable to access core services.\"\n}"
             }
           },
           "event": [
@@ -893,57 +650,644 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is PROPOSED', () => pm.expect(pm.response.json().majorIncidentState).to.eql('PROPOSED'));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /api/problems/{id}",
+          "name": "3.6 Login MIM / Admin (Mohit Bali)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"mohit@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.7 Reject Major Proposal (Returns to Normal In Progress)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{miIncidentNumber}}/major-proposal/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Please attach confirmed branch telemetry before escalating.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Proposal cleared', () => pm.expect(pm.response.json().majorIncidentState).to.be.oneOf(['', null]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.8 Login Network Engineer (Re-propose After Telemetry)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"sai@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.9 Re-Propose Major Incident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{miIncidentNumber}}/propose-major",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Confirmed dual-carrier BGP outage across 3 regional hubs.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is PROPOSED', () => pm.expect(pm.response.json().majorIncidentState).to.eql('PROPOSED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.10 Login MIM / Admin (Mohit Bali)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"mohit@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.11 List Pending Major Proposals",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/problems/{{id}}",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
+            "url": "{{baseUrl}}/api/incidents/major-proposals?page=0&size=20"
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items || [];",
+                  "pm.test('Proposal visible in queue', () => pm.expect(items.some(i => i.number === pm.collectionVariables.get('miIncidentNumber'))).to.eql(true));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "GET /api/problems/audit",
+          "name": "3.12 Approve Major Proposal (Declares MI-XXXX)",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/problems/audit",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ]
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/incidents/{{miIncidentNumber}}/major-proposal/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Approved. Launching Major Incident bridge.\",\n  \"commanderSysId\": \"{{adminSysId}}\"\n}"
+            }
           },
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('majorIncidentId', j.id);",
+                  "pm.collectionVariables.set('majorIncidentNumber', j.majorIncidentNumber);",
+                  "pm.test('MI number generated & DECLARED', () => { pm.expect(j.majorIncidentState).to.eql('DECLARED'); pm.expect(j.majorIncidentNumber).to.match(/^MI-/); });"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "3.13 Get Major Incident Details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/major-incidents/{{majorIncidentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "3.14 Add War Room Timeline Update",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/major-incidents/{{majorIncidentId}}/timeline",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Bridge started with Network and Core Routing leads.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Created HTTP 201', () => pm.response.to.have.status(201));"] }
+            }
+          ]
+        },
+        {
+          "name": "3.15 Move Major Incident -> MITIGATING",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/major-incidents/{{majorIncidentId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"MITIGATING\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status MITIGATING', () => pm.expect(pm.response.json().status).to.eql('MITIGATING'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Problem, RCA & Corrective Actions Flow",
+      "item": [
+        {
+          "name": "4.1 Create Problem Linked to Major Incident",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman RCA Test - BGP Core Flapping\",\n  \"description\": \"Root cause investigation for core router outage linked to MI.\",\n  \"incidentIds\": [\"{{miIncidentNumber}}\"],\n  \"majorIncidentId\": \"{{majorIncidentId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('problemId', j.id);",
+                  "pm.collectionVariables.set('problemNumber', j.number);",
+                  "pm.test('Starts at 101 New', () => pm.expect(j.stateCode).to.eql('101'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.2 Transition Problem 101 New -> 102 Assess",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"102\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State 102', () => pm.expect(pm.response.json().stateCode).to.eql('102'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.3 Transition Problem 102 Assess -> 103 Root Cause Analysis",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"103\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State 103', () => pm.expect(pm.response.json().stateCode).to.eql('103'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.4 [Negative] Move to 104 Fix in Progress Without RCA (Expects 409)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"104\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Rejected by SN Business Rule HTTP 409', () => pm.response.to.have.status(409));"] }
+            }
+          ]
+        },
+        {
+          "name": "4.5 Save RCA (Root Cause & Workaround)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/rca",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rootCauseCategory\": \"Network\",\n  \"rootCause\": \"Asymmetric BGP keepalive timers triggered flapping across hub interfaces.\",\n  \"workaround\": \"Pinned passive BGP timers and rerouted traffic over backup carrier.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "4.6 Transition Problem 103 -> 104 Fix in Progress",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"104\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State 104', () => pm.expect(pm.response.json().stateCode).to.eql('104'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.7 Login ITIL Engineer (Sai Vivek)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"sai@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.8 Add Problem Work Note (ITIL Allowed)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Validated BGP hold-timer consistency across edge routers.\",\n  \"type\": \"WORK_NOTE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Created HTTP 201', () => pm.response.to.have.status(201));"] }
+            }
+          ]
+        },
+        {
+          "name": "4.9 Add Corrective Action Task PTASK (ITIL Allowed)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/actions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Standardize BGP timer template across all hub routers\",\n  \"ownerSysId\": \"{{networkEngineerSysId}}\",\n  \"dueDate\": \"{{futureDate}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('actionId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.10 [Negative] ITIL Blocked from Saving RCA (Expects 403)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/rca",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rootCauseCategory\": \"Network\",\n  \"rootCause\": \"Should fail with 403 for non-problem_manager\",\n  \"workaround\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('RBAC Forbidden HTTP 403', () => pm.response.to.have.status(403));"] }
+            }
+          ]
+        },
+        {
+          "name": "4.11 Login Problem Manager (Mohit Bali)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\": \"mohit@icc.com\", \"password\": \"iccDemo@2026\"}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.12 [Negative] Resolve Problem with Open Task (Expects 409)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"106\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejected by SN Business Rule HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mentions Problem Tasks', () => pm.expect(pm.response.text()).to.include('Problem Task'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.13 Close Corrective Action Task (157 Closed)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/actions/{{actionId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"157\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Action state 157', () => pm.expect(pm.response.json().stateCode).to.eql('157'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.14 Transition Problem 104 -> 106 Resolved",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"106\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State 106', () => pm.expect(pm.response.json().stateCode).to.eql('106'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.15 Transition Problem 106 -> 107 Closed",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"107\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State 107', () => pm.expect(pm.response.json().stateCode).to.eql('107'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.16 [Negative] Edit RCA After Closed (Expects 409)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/problems/{{problemId}}/rca",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rootCauseCategory\": \"Network\",\n  \"rootCause\": \"Should fail because Problem is Closed\",\n  \"workaround\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Rejected HTTP 409', () => pm.response.to.have.status(409));"] }
+            }
+          ]
+        },
+        {
+          "name": "4.17 Get Problem Detail & Verify Bidirectional Link on Incident",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/incidents/{{miIncidentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Linked Problem Number matches', () => pm.expect(pm.response.json().linkedProblemNumber).to.eql(pm.collectionVariables.get('problemNumber')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Close MI, Dashboard, ServiceNow Sync & Audit",
+      "item": [
+        {
+          "name": "5.1 Move Major Incident -> RESOLVED",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/major-incidents/{{majorIncidentId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"RESOLVED\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status RESOLVED', () => pm.expect(pm.response.json().status).to.eql('RESOLVED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 Move Major Incident -> CLOSED",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/major-incidents/{{majorIncidentId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CLOSED\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status CLOSED', () => pm.expect(pm.response.json().status).to.eql('CLOSED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.3 GET /api/dashboard/summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard/summary" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.4 GET /api/dashboard/trends?days=7",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard/trends?days=7" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.5 GET /api/incidents/servicenow/status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/incidents/servicenow/status" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.6 POST /api/incidents/servicenow/test",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/incidents/servicenow/test" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.7 GET /api/incidents/servicenow/recent?limit=10",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/incidents/servicenow/recent?limit=10" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.8 POST /api/incidents/servicenow/poll",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/incidents/servicenow/poll" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.9 GET /api/incidents/audit",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/incidents/audit?page=0&size=10" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "5.10 GET /api/problems/audit",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/problems/audit?page=0&size=10" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('HTTP 200', () => pm.response.to.have.status(200));"] } }]
         }
       ]
     }

@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: major-incident-service
+  namespace: icc
+  labels:
+    app: major-incident-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: major-incident-service
+  template:
+    metadata:
+      labels:
+        app: major-incident-service
+    spec:
+      initContainers:
+        - name: wait-for-deps
+          image: icc-eureka-server:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - 'until nc -z mysql 3306 && curl -fsS http://eureka-server:8761/actuator/health >/dev/null; do echo "waiting for mysql & eureka"; sleep 3; done'
+      containers:
+        - name: major-incident-service
+          image: icc-major-incident-service:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: icc-config
+            - secretRef:
+                name: icc-secrets
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms48m -Xmx192m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+          ports:
+            - containerPort: 8083
+              name: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 1000m
+              memory: 384Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8083
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8083
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: 8083
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 4
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: major-incident-service
+  namespace: icc
+  labels:
+    app: major-incident-service
+spec:
+  type: ClusterIP
+  selector:
+    app: major-incident-service
+  ports:
+    - port: 8083
+      targetPort: 8083
+      name: http

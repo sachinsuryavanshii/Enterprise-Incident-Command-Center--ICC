@@ -3,6 +3,7 @@ package com.icc.incident.dto;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Canonical incident representation combining live ServiceNow fields, SLAs, sync status, and allowed actions. */
 public record IncidentResponse(
         String id,
         String number,
@@ -49,6 +50,7 @@ public record IncidentResponse(
         List<SlaInfo> slas,
         List<String> allowedActions) {
 
+    /** ServiceNow task SLA progress and breach summary attached to an incident. */
     public record SlaInfo(
             String sysId,
             String slaName,

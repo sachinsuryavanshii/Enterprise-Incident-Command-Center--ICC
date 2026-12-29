@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+/** Periodic scheduler polling ServiceNow problem updates into local sync mappings. */
 @Component
 public class ProblemSyncPollingScheduler {
 
@@ -15,11 +16,13 @@ public class ProblemSyncPollingScheduler {
     private final ProblemService problemService;
     private final ServiceNowProblemProperties properties;
 
+    /** Creates the polling scheduler with Problem orchestration and ServiceNow properties. */
     public ProblemSyncPollingScheduler(ProblemService problemService, ServiceNowProblemProperties properties) {
         this.problemService = problemService;
         this.properties = properties;
     }
 
+    /** Polls recent ServiceNow Problem changes on a fixed delay when live integration is active. */
     @Scheduled(fixedDelayString = "${servicenow.problem-sync-poll-ms:15000}")
     public void pollServiceNowProblems() {
         if (!properties.isEnabled() || properties.isMockMode()) {

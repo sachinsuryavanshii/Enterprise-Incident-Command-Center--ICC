@@ -14,6 +14,9 @@ public final class Roles {
     public static final String GROUP_ADMINISTRATION_ICC = "Administration_ICC";
     public static final String GROUP_EMPLOYEE_ICC = "Employee_ICC";
 
+    /**
+     * Prevents instantiation of this constants class.
+     */
     private Roles() {
     }
 }

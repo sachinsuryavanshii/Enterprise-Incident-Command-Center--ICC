@@ -27,6 +27,7 @@ import { IncidentStateChip, PriorityChip, SyncStatusChip } from '../../component
 import { CreateIncidentDialog } from '../incidents/CreateIncidentDialog';
 import { formatDateTime } from '../../utils/format';
 
+/** Renders the self-service employee dashboard showing personal ticket metrics, catalog links, and recent incidents. */
 export function EmployeeDashboard() {
   const { user } = useAuth();
   const { teamName, userName } = useDirectory();

@@ -41,6 +41,7 @@ interface RcaSnapshot {
   workaround: string;
 }
 
+/** Displays Problem lifecycle progress, RCA form with conflict detection, corrective actions, and comments. */
 export function ProblemDetailPage() {
   const { id } = useParams();
   const problemId = id ?? '';
@@ -158,6 +159,7 @@ export function ProblemDetailPage() {
     }
   }, [prb, rcaCategories, problemId, rootCause, rootCauseCategory, workaround]);
 
+  /** Resets local RCA form state and conflict flags from the latest fetched problem record. */
   const reloadFromServer = () => {
     if (!prb) return;
     const fallbackCat = prb.rootCauseCategory || (rcaCategories[0]?.value ?? '');
@@ -179,6 +181,7 @@ export function ProblemDetailPage() {
     setSnRcaChanged(false);
   };
 
+  /** Invalidates problem detail, problem list, and dashboard caches after an update. */
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['problem', problemId] });
     void queryClient.invalidateQueries({ queryKey: ['problems'] });

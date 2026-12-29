@@ -67,12 +67,25 @@ public class ServiceNowClient {
     private final ConcurrentHashMap<String, CachedValue<List<ChoiceOption>>> subcategoryChoicesCache =
             new ConcurrentHashMap<>();
 
+    /** Short-lived cache entry wrapping a metadata value and expiration instant. */
     private record CachedValue<T>(T value, Instant expiresAt) {
+
+        /**
+         * Checks whether the cached value is non-null and has not yet expired.
+         *
+         * @return {@code true} if still valid
+         */
         boolean isValid() {
             return value != null && Instant.now().isBefore(expiresAt);
         }
     }
 
+    /**
+     * Creates a ServiceNow REST client configured with connection and read timeouts.
+     *
+     * @param properties ServiceNow configuration properties
+     * @param restClientBuilder Spring {@link RestClient.Builder} used to build the client
+     */
     public ServiceNowClient(ServiceNowProperties properties, RestClient.Builder restClientBuilder) {
         this.properties = properties;
         HttpClient httpClient = HttpClient.newBuilder()
@@ -83,6 +96,11 @@ public class ServiceNowClient {
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
     }
 
+    /**
+     * Tests connectivity against the ServiceNow incident Table API or reports disabled/mock status.
+     *
+     * @return connection test result with latency and sample record count
+     */
     public ServiceNowConnectionTestResponse testConnection() {
         long start = System.currentTimeMillis();
         if (!properties.isEnabled()) {
@@ -121,6 +139,12 @@ public class ServiceNowClient {
         }
     }
 
+    /**
+     * Creates a new incident in ServiceNow (or returns a synthetic record when mock mode is enabled).
+     *
+     * @param payload ServiceNow incident field map
+     * @return created remote incident representation
+     */
     public ServiceNowRemoteIncident createIncident(Map<String, Object> payload) {
         if (properties.isMockMode()) {
             String sysId = UUID.randomUUID().toString().replace("-", "");
@@ -162,6 +186,13 @@ public class ServiceNowClient {
         }
     }
 
+    /**
+     * Applies a partial PATCH update to an existing incident in ServiceNow.
+     *
+     * @param sysId ServiceNow incident {@code sys_id}
+     * @param payload field updates to apply
+     * @return updated remote incident representation
+     */
     public ServiceNowRemoteIncident patchIncident(String sysId, Map<String, Object> payload) {
         if (properties.isMockMode()) {
             return fetchIncident(sysId);
@@ -189,6 +220,13 @@ public class ServiceNowClient {
         }
     }
 
+    /**
+     * Fetches a single incident from ServiceNow by {@code sys_id} or {@code INC...} number.
+     *
+     * @param sysIdOrNumber ServiceNow {@code sys_id} or incident number
+     * @return fetched remote incident
+     * @throws NotFoundException if no matching incident is found in ServiceNow
+     */
     public ServiceNowRemoteIncident fetchIncident(String sysIdOrNumber) {
         if (properties.isMockMode()) {
             String num = sysIdOrNumber != null && sysIdOrNumber.startsWith("INC") ? sysIdOrNumber : "INC0000001";
@@ -227,6 +265,14 @@ public class ServiceNowClient {
         return byNum.items().get(0);
     }
 
+    /**
+     * Queries the ServiceNow incident table using an encoded {@code sysparm_query} and pagination bounds.
+     *
+     * @param query optional ServiceNow encoded query string
+     * @param offset zero-based record offset
+     * @param limit maximum records to fetch (clamped between 1 and 200)
+     * @return page of remote incidents and total count
+     */
     public PagedRemoteIncidents queryIncidents(String query, int offset, int limit) {
         if (properties.isMockMode()) {
             return new PagedRemoteIncidents(List.of(), 0);
@@ -261,6 +307,13 @@ public class ServiceNowClient {
         return new PagedRemoteIncidents(items, total);
     }
 
+    /**
+     * Fetches incidents updated strictly after {@code sinceUtc}, ordered oldest-updated first.
+     *
+     * @param sinceUtc optional ServiceNow UTC timestamp watermark ({@code yyyy-MM-dd HH:mm:ss})
+     * @param limit maximum number of updated incidents to return
+     * @return list of matching remote incidents
+     */
     public List<ServiceNowRemoteIncident> fetchUpdatedIncidentsSince(String sinceUtc, int limit) {
         String query = (sinceUtc != null && !sinceUtc.isBlank())
                 ? "sys_updated_on>" + sinceUtc + "^ORDERBYsys_updated_on"
@@ -268,10 +321,22 @@ public class ServiceNowClient {
         return queryIncidents(query, 0, limit).items();
     }
 
+    /**
+     * Lists the most recently updated incidents in ServiceNow.
+     *
+     * @param limit maximum number of incidents to return
+     * @return list of recent remote incidents
+     */
     public List<ServiceNowRemoteIncident> listRecentIncidents(int limit) {
         return queryIncidents("ORDERBYDESCsys_updated_on", 0, limit).items();
     }
 
+    /**
+     * Fetches comment and work-note entries for an incident from ServiceNow {@code sys_journal_field}.
+     *
+     * @param incidentSysId ServiceNow incident {@code sys_id}
+     * @return chronological list of non-blank journal entries
+     */
     public List<ServiceNowJournalEntry> fetchIncidentJournalEntries(String incidentSysId) {
         if (properties.isMockMode() || incidentSysId == null || incidentSysId.isBlank()) {
             return List.of();
@@ -310,6 +375,12 @@ public class ServiceNowClient {
         return entries;
     }
 
+    /**
+     * Fetches attached SLA records from ServiceNow {@code task_sla} for an incident, returning empty on error.
+     *
+     * @param incidentSysId ServiceNow incident {@code sys_id}
+     * @return list of SLA records, or an empty list in mock mode or on query error
+     */
     public List<ServiceNowSlaRecord> fetchIncidentSlas(String incidentSysId) {
         if (properties.isMockMode() || incidentSysId == null || incidentSysId.isBlank()) {
             return List.of();
@@ -349,6 +420,11 @@ public class ServiceNowClient {
         }
     }
 
+    /**
+     * Fetches and caches incident choice metadata (categories, states, close codes, subcategory requirement).
+     *
+     * @return incident metadata response
+     */
     public IncidentMetadataResponse fetchIncidentMetadata() {
         CachedValue<IncidentMetadataResponse> cached = metadataCache;
         if (cached != null && cached.isValid()) {
@@ -376,6 +452,12 @@ public class ServiceNowClient {
         return built;
     }
 
+    /**
+     * Fetches and caches valid ServiceNow subcategories dependent on the resolved category value.
+     *
+     * @param category raw category value or display label
+     * @return subcategory options and mandatory status
+     */
     public IncidentSubcategoriesResponse fetchSubcategories(String category) {
         String resolvedCategory = resolveCategoryValue(category);
         boolean required = isSubcategoryMandatory();
@@ -409,6 +491,11 @@ public class ServiceNowClient {
         return new IncidentSubcategoriesResponse(resolvedCategory, required, fresh);
     }
 
+    /**
+     * Checks and caches whether the {@code subcategory} dictionary field on {@code incident} is mandatory.
+     *
+     * @return {@code true} if ServiceNow marks {@code subcategory} as mandatory
+     */
     public boolean isSubcategoryMandatory() {
         if (properties.isMockMode()) {
             return false;
@@ -446,6 +533,12 @@ public class ServiceNowClient {
         return mandatory;
     }
 
+    /**
+     * Resolves a raw category value or display label to its canonical ServiceNow choice value.
+     *
+     * @param rawOrLabel category value or display label
+     * @return canonical ServiceNow category value, or empty string if input is blank
+     */
     public String resolveCategoryValue(String rawOrLabel) {
         if (rawOrLabel == null || rawOrLabel.isBlank()) {
             return "";
@@ -460,6 +553,11 @@ public class ServiceNowClient {
         return toServiceNowCategory(trimmed);
     }
 
+    /**
+     * Lists active incident record producers from ServiceNow {@code sc_cat_item_producer}.
+     *
+     * @return list of catalog items
+     */
     public List<CatalogItemResponse> listCatalogItems() {
         if (properties.isMockMode()) {
             return List.of(
@@ -500,6 +598,12 @@ public class ServiceNowClient {
         return items;
     }
 
+    /**
+     * Resolves a requested close code string against ServiceNow {@code close_code} choices.
+     *
+     * @param wanted desired close code value, label, or substring
+     * @return matching ServiceNow close code choice value
+     */
     public String resolveCloseCode(String wanted) {
         String target = wanted == null ? "" : wanted.trim();
         IncidentMetadataResponse meta = fetchIncidentMetadata();
@@ -527,6 +631,12 @@ public class ServiceNowClient {
         return meta.closeCodes().get(0).value();
     }
 
+    /**
+     * Queries ServiceNow {@code sys_choice} for active English choice options for an element or full query.
+     *
+     * @param elementOrQuery element name or complete {@code sysparm_query} expression
+     * @return deduplicated list of choice options
+     */
     private List<ChoiceOption> fetchChoices(String elementOrQuery) {
         String sysparmQuery = elementOrQuery.contains("=")
                 ? elementOrQuery
@@ -559,6 +669,12 @@ public class ServiceNowClient {
         return options;
     }
 
+    /**
+     * Converts an ICC state name or numeric state string into ServiceNow's numeric state code.
+     *
+     * @param state ICC state name or ServiceNow numeric state
+     * @return ServiceNow state code (defaults to {@code "1"} when blank)
+     */
     public static String toServiceNowState(String state) {
         if (state == null || state.isBlank()) {
             return "1";
@@ -575,6 +691,12 @@ public class ServiceNowClient {
         };
     }
 
+    /**
+     * Converts a ServiceNow numeric state value to ICC's normalized enum-style state name.
+     *
+     * @param snState ServiceNow numeric state string
+     * @return normalized state name (e.g., {@code NEW}, {@code IN_PROGRESS}, {@code RESOLVED})
+     */
     public static String toNormalizedStateName(String snState) {
         if (snState == null) {
             return "NEW";
@@ -590,6 +712,12 @@ public class ServiceNowClient {
         };
     }
 
+    /**
+     * Returns a human-readable state label for a ServiceNow numeric state code.
+     *
+     * @param snState ServiceNow numeric state string
+     * @return display label (e.g., {@code In Progress})
+     */
     public static String describeServiceNowState(String snState) {
         if (snState == null) {
             return "Unknown";
@@ -605,6 +733,12 @@ public class ServiceNowClient {
         };
     }
 
+    /**
+     * Normalizes an arbitrary category string into a lowercase ServiceNow category value.
+     *
+     * @param category raw category string
+     * @return normalized ServiceNow category value
+     */
     public static String toServiceNowCategory(String category) {
         if (category == null || category.isBlank()) {
             return "inquiry";
@@ -616,6 +750,14 @@ public class ServiceNowClient {
         return trimmed;
     }
 
+    /**
+     * Extracts and maps the single {@code result} object from a ServiceNow Table API JSON response.
+     *
+     * @param response JSON response body
+     * @param context descriptive operation context for error reporting
+     * @return mapped {@link ServiceNowRemoteIncident}
+     * @throws IllegalStateException if the {@code result} node is missing or null
+     */
     private ServiceNowRemoteIncident extractSingleResult(JsonNode response, String context) {
         JsonNode result = response != null ? response.path("result") : null;
         if (result == null || result.isMissingNode() || result.isNull()) {
@@ -624,6 +766,12 @@ public class ServiceNowClient {
         return toRemoteIncident(result);
     }
 
+    /**
+     * Parses a JSON array node of ServiceNow incident records into {@link ServiceNowRemoteIncident} instances.
+     *
+     * @param result JSON {@code result} array node
+     * @return list of mapped remote incidents
+     */
     private List<ServiceNowRemoteIncident> parseIncidentArray(JsonNode result) {
         List<ServiceNowRemoteIncident> list = new ArrayList<>();
         if (result != null && result.isArray()) {
@@ -634,6 +782,12 @@ public class ServiceNowClient {
         return list;
     }
 
+    /**
+     * Maps a ServiceNow JSON incident object (with {@code sysparm_display_value=all}) to {@link ServiceNowRemoteIncident}.
+     *
+     * @param node JSON node representing a ServiceNow incident row
+     * @return mapped remote incident record
+     */
     private ServiceNowRemoteIncident toRemoteIncident(JsonNode node) {
         String state = val(node, "state");
         String stateLabel = disp(node, "state");
@@ -685,6 +839,13 @@ public class ServiceNowClient {
                 val(node, "sys_updated_on"));
     }
 
+    /**
+     * Translates a ServiceNow HTTP 4xx error response into an ICC domain exception ({@link ForbiddenException},
+     * {@link ConflictException}, or {@link BadRequestException}).
+     *
+     * @param ex HTTP client error thrown by {@link RestClient}
+     * @return translated runtime exception
+     */
     private RuntimeException translateServiceNowError(HttpClientErrorException ex) {
         String msg = ex.getResponseBodyAsString();
         String detail = msg;
@@ -712,6 +873,13 @@ public class ServiceNowClient {
         return new BadRequestException("ServiceNow rejected update: " + detail);
     }
 
+    /**
+     * Extracts the raw {@code value} from a ServiceNow JSON field object or scalar node.
+     *
+     * @param node parent JSON object node
+     * @param field field name
+     * @return extracted raw string value, or empty string if absent
+     */
     private static String val(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isMissingNode() || child.isNull()) {
@@ -724,6 +892,13 @@ public class ServiceNowClient {
         return child.asText("");
     }
 
+    /**
+     * Extracts the {@code display_value} from a ServiceNow JSON field, falling back to its raw value.
+     *
+     * @param node parent JSON object node
+     * @param field field name
+     * @return extracted display string, or empty string if absent
+     */
     private static String disp(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isMissingNode() || child.isNull()) {
@@ -737,6 +912,12 @@ public class ServiceNowClient {
         return child.asText("");
     }
 
+    /**
+     * Infers an ICC incident category from a ServiceNow record producer name.
+     *
+     * @param name catalog producer display name
+     * @return inferred ServiceNow category value
+     */
     private static String inferCategoryForProducer(String name) {
         String lower = name == null ? "" : name.toLowerCase();
         if (lower.contains("password") || lower.contains("access")) {
@@ -754,6 +935,11 @@ public class ServiceNowClient {
         return "inquiry";
     }
 
+    /**
+     * Verifies that ServiceNow integration is enabled and credentials are configured before live API calls.
+     *
+     * @throws IllegalStateException if integration is disabled or credentials are missing
+     */
     private void requireConfigured() {
         if (!properties.isEnabled()) {
             throw new IllegalStateException("ServiceNow integration is disabled");
@@ -763,19 +949,42 @@ public class ServiceNowClient {
         }
     }
 
+    /**
+     * Builds the HTTP Basic authentication header from configured ServiceNow credentials.
+     *
+     * @return {@code Basic ...} authorization header value
+     */
     private String basicAuthHeader() {
         String raw = properties.getUsername() + ":" + properties.getPassword();
         return "Basic " + Base64.getEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Formats the current UTC instant in ServiceNow's {@code yyyy-MM-dd HH:mm:ss} format.
+     *
+     * @return current UTC timestamp string
+     */
     private static String nowUtc() {
         return SN_UTC_FORMAT.format(Instant.now());
     }
 
+    /**
+     * Converts an arbitrary object to a non-null string representation.
+     *
+     * @param o nullable object
+     * @return {@code o.toString()} or empty string if {@code null}
+     */
     private static String str(Object o) {
         return o == null ? "" : o.toString();
     }
 
+    /**
+     * Parses an integer safely, returning {@code fallback} if parsing throws.
+     *
+     * @param text numeric string to parse
+     * @param fallback default value returned on error
+     * @return parsed integer or fallback
+     */
     private static int parseSafeInt(String text, int fallback) {
         try {
             return Integer.parseInt(text.trim());
@@ -784,6 +993,12 @@ public class ServiceNowClient {
         }
     }
 
+    /**
+     * Produces a concise summary string for an exception suitable for diagnostics responses.
+     *
+     * @param ex exception to summarize
+     * @return class name or message truncated to 180 characters
+     */
     private static String summarizeError(Exception ex) {
         String msg = ex.getMessage();
         if (msg == null || msg.isBlank()) {

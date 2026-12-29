@@ -26,6 +26,7 @@ import { ApiErrorAlert } from '../../components/ApiErrorAlert';
 
 type CatalogItem = components['schemas']['CatalogItemResponse'];
 
+/** Displays live ServiceNow Service Catalog record producers and handles catalog request submission. */
 export function CatalogPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -84,6 +85,7 @@ export function CatalogPage() {
     },
   });
 
+  /** Opens the catalog request dialog prefilled with defaults and matched category for the chosen item. */
   const openItem = (item: CatalogItem) => {
     const matchedCat = categories.find(
       (c) =>

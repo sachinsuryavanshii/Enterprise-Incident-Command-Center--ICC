@@ -17,6 +17,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EnableJpaRepositories({"com.icc.assignment.repository", "com.icc.common.audit"})
 public class AssignmentServiceApplication {
 
+    /** Bootstraps and runs the Assignment Service Spring Boot application. */
     public static void main(String[] args) {
         SpringApplication.run(AssignmentServiceApplication.class, args);
     }

@@ -6,6 +6,9 @@ import java.util.List;
 /** Incidents created and resolved per day, oldest first. */
 public record TrendsResponse(int days, List<DailyCount> daily) {
 
+    /**
+     * Daily created and resolved incident counts for a single calendar date.
+     */
     public record DailyCount(LocalDate date, long created, long resolved) {
     }
 }

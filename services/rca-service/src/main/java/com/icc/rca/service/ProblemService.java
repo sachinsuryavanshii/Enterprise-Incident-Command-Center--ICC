@@ -57,6 +57,7 @@ public class ProblemService {
     private final MajorIncidentClient majorIncidentClient;
     private final AuditService auditService;
 
+    /** Creates the Problem service with ServiceNow client, sync repository, Feign clients, and audit logger. */
     public ProblemService(ServiceNowProblemClient snClient,
                           ProblemSyncMappingRepository mappingRepository,
                           IncidentClient incidentClient,
@@ -69,6 +70,7 @@ public class ProblemService {
         this.auditService = auditService;
     }
 
+    /** Creates a Problem in ServiceNow, links all referenced incidents, and records sync and audit state. */
     @Transactional
     public ProblemResponse create(CreateProblemRequest request, JwtClaims caller) {
         List<IncidentDto> linkedIncidents = new ArrayList<>();
@@ -103,6 +105,7 @@ public class ProblemService {
         return toResponse(created, mapping, miNumber, snClient.metadata().problemStates());
     }
 
+    /** Lists Problems from ServiceNow with optional status filter and backfills missing sync mappings. */
     @Transactional
     public PageResponse<ProblemResponse> list(String statusText, int page, int size) {
         StringBuilder q = new StringBuilder("ORDERBYDESCsys_updated_on");
@@ -127,6 +130,7 @@ public class ProblemService {
         return new PageResponse<>(items, result.totalCount(), page, size);
     }
 
+    /** Retrieves Problem details, linked incidents, corrective action tasks, and journal comments. */
     @Transactional
     public ProblemDetailResponse get(String sysIdOrNumber) {
         SnProblemRecord problem = snClient.fetchProblem(sysIdOrNumber);
@@ -149,6 +153,7 @@ public class ProblemService {
                 incidents, actions, comments);
     }
 
+    /** Persists root cause analysis, category, and workaround on a non-closed Problem in ServiceNow. */
     @Transactional
     public ProblemResponse saveRca(String sysIdOrNumber, SaveRcaRequest request, JwtClaims caller) {
         String rootCause = request.rootCause() != null ? request.rootCause().trim() : "";
@@ -175,6 +180,7 @@ public class ProblemService {
         return toResponse(updated, mapping, null, snClient.metadata().problemStates());
     }
 
+    /** Posts a comment or work note on an open Problem in ServiceNow and records audit history. */
     @Transactional
     public ProblemCommentResponse addComment(String sysIdOrNumber, ProblemCommentRequest request, JwtClaims caller) {
         String body = request.body() != null ? request.body().trim() : "";
@@ -196,6 +202,7 @@ public class ProblemService {
                 snField, "[" + author + "] " + body, author, "icc", LocalDateTime.now());
     }
 
+    /** Creates a corrective action task under an open Problem in ServiceNow. */
     @Transactional
     public ActionResponse addAction(String sysIdOrNumber, AddActionRequest request, JwtClaims caller) {
         SnProblemRecord problem = snClient.fetchProblem(sysIdOrNumber);
@@ -215,6 +222,7 @@ public class ProblemService {
         return toActionResponse(created);
     }
 
+    /** Transitions a corrective action task to the requested state via ServiceNow workflow. */
     @Transactional
     public ActionResponse updateAction(String sysIdOrNumber, String actionSysId, String status, JwtClaims caller) {
         SnProblemRecord problem = snClient.fetchProblem(sysIdOrNumber);
@@ -227,6 +235,7 @@ public class ProblemService {
         return toActionResponse(updated);
     }
 
+    /** Transitions a Problem to the requested workflow state in ServiceNow and logs an audit event. */
     @Transactional
     public ProblemResponse changeStatus(String sysIdOrNumber, String requestedStatus, JwtClaims caller) {
         SnProblemRecord existing = snClient.fetchProblem(sysIdOrNumber);
@@ -239,6 +248,7 @@ public class ProblemService {
         return toResponse(updated, mapping, null, snClient.metadata().problemStates());
     }
 
+    /** Polls recent ServiceNow Problem updates and refreshes changed local sync mappings. */
     @Transactional
     public void pollUpdatesFromServiceNow() {
         PagedProblems recent = snClient.queryProblems("ORDERBYDESCsys_updated_on", 0, 50);
@@ -256,6 +266,7 @@ public class ProblemService {
         }
     }
 
+    /** Syncs a Problem referenced by an inbound ServiceNow webhook and records an audit event. */
     @Transactional
     public ProblemResponse processWebhook(String sysIdOrNumber) {
         SnProblemRecord remote = snClient.fetchProblem(sysIdOrNumber);
@@ -265,10 +276,12 @@ public class ProblemService {
         return toResponse(remote, mapping, null, snClient.metadata().problemStates());
     }
 
+    /** Returns cached or live ServiceNow choice metadata for Problems and corrective tasks. */
     public ProblemMetadataResponse metadata() {
         return snClient.metadata();
     }
 
+    /** Aggregates total, open Problem, open corrective task, and per-status counts from ServiceNow. */
     public ProblemStatsResponse stats() {
         PagedProblems paged = snClient.queryProblems("ORDERBYDESCsys_updated_on", 0, 200);
         Map<String, Long> byStatus = new LinkedHashMap<>();
@@ -284,6 +297,7 @@ public class ProblemService {
         return new ProblemStatsResponse(paged.totalCount(), open, openActions, byStatus, LocalDateTime.now());
     }
 
+    /** Upserts local synchronization metadata for a ServiceNow Problem record. */
     private ProblemSyncMapping recordSynced(SnProblemRecord remote, String source) {
         ProblemSyncMapping existing = mappingRepository.findBySnSysId(remote.sysId()).orElse(null);
         ProblemSyncMapping mapping = existing != null
@@ -306,6 +320,7 @@ public class ProblemService {
         return mappingRepository.save(mapping);
     }
 
+    /** Maps a ServiceNow Problem record, sync metadata, and state choices to an API response DTO. */
     private static ProblemResponse toResponse(SnProblemRecord r, ProblemSyncMapping mapping,
                                               String miNum, List<StatusChoice> stateChoices) {
         List<StatusChoice> nextStates;
@@ -356,15 +371,18 @@ public class ProblemService {
                 nextStates);
     }
 
+    /** Converts a ServiceNow Problem journal entry into a {@link ProblemCommentResponse} DTO. */
     private static ProblemCommentResponse toCommentResponse(SnProblemJournalEntry j) {
         return new ProblemCommentResponse(j.sysId(), j.type(), j.body(), j.authorName(),
                 "servicenow", parseSnUtc(j.createdOn()));
     }
 
+    /** Returns the caller's display name, falling back to their email address. */
     private static String displayCaller(JwtClaims caller) {
         return caller.fullName() != null && !caller.fullName().isBlank() ? caller.fullName() : caller.email();
     }
 
+    /** Converts a ServiceNow problem_task record into an {@link ActionResponse} DTO. */
     private static ActionResponse toActionResponse(SnProblemTaskRecord t) {
         LocalDate due = null;
         if (t.dueDate() != null && !t.dueDate().isBlank()) {
@@ -378,6 +396,7 @@ public class ProblemService {
                 t.ownerSysId(), t.ownerName(), due, t.stateCode(), t.statusLabel());
     }
 
+    /** Parses a ServiceNow UTC timestamp string into the system default local date-time. */
     private static LocalDateTime parseSnUtc(String snTimestamp) {
         if (snTimestamp == null || snTimestamp.isBlank()) {
             return LocalDateTime.now();

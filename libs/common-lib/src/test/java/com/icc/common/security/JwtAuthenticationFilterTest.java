@@ -33,11 +33,17 @@ class JwtAuthenticationFilterTest {
     private final String internalKey = InternalServiceAuth.deriveKey(SECRET);
     private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(verifier, writer, internalKey);
 
+    /**
+     * Clears {@link SecurityContextHolder} after each test.
+     */
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
     }
 
+    /**
+     * Builds a signed test JWT carrying the given group and roles.
+     */
     private String token(String group, List<String> roles) {
         return Jwts.builder()
                 .subject("87da864e83745f10f6f75529feaad396")
@@ -53,6 +59,9 @@ class JwtAuthenticationFilterTest {
                 .compact();
     }
 
+    /**
+     * Verifies requests without an Authorization header pass down the chain without authentication.
+     */
     @Test
     void noHeader_passesThroughWithoutLogin() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -65,6 +74,9 @@ class JwtAuthenticationFilterTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
+    /**
+     * Verifies requests with non-Bearer Authorization headers pass down the chain without authentication.
+     */
     @Test
     void nonBearerHeader_passesThroughWithoutLogin() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -78,6 +90,9 @@ class JwtAuthenticationFilterTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
+    /**
+     * Verifies a valid Bearer JWT populates {@link SecurityContextHolder} with {@link JwtClaims} and role/group authorities.
+     */
     @Test
     void validToken_logsTheUserInWithRolesAndGroups() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -101,6 +116,9 @@ class JwtAuthenticationFilterTest {
         assertEquals(List.of("ROLE_itil", "ROLE_major_incident_manager", "GROUP_Administration_ICC"), authorities);
     }
 
+    /**
+     * Verifies {@code /internal/} requests carrying a matching internal service key authenticate with {@code ROLE_INTERNAL_SERVICE}.
+     */
     @Test
     void internalKey_authenticatesInternalRoutes() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/internal/assignment/directory");
@@ -116,6 +134,9 @@ class JwtAuthenticationFilterTest {
                 .anyMatch(a -> a.getAuthority().equals(InternalServiceAuth.ROLE_INTERNAL_SERVICE)));
     }
 
+    /**
+     * Verifies an invalid Bearer token writes a 401 UNAUTHORIZED JSON error and stops filter chain execution.
+     */
     @Test
     void invalidToken_gets401AndStopsTheRequest() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();

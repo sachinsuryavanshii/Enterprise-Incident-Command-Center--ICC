@@ -24,6 +24,7 @@ public class AdminDirectoryController {
     private final TeamService teamService;
     private final DirectoryComplianceService complianceService;
 
+    /** Creates the controller with user, team, and directory compliance services. */
     public AdminDirectoryController(UserService userService,
                                     TeamService teamService,
                                     DirectoryComplianceService complianceService) {
@@ -32,21 +33,25 @@ public class AdminDirectoryController {
         this.complianceService = complianceService;
     }
 
+    /** Lists all directory users with group, role, and compliance details, optionally refreshing the cache. */
     @GetMapping("/users")
     public List<AdminUserResponse> users(@RequestParam(defaultValue = "false") boolean refresh) {
         return userService.listAdminUsers(refresh);
     }
 
+    /** Lists all directory groups with role mappings and compliance status, optionally refreshing the cache. */
     @GetMapping("/groups")
     public List<TeamResponse> groups(@RequestParam(defaultValue = "false") boolean refresh) {
         return teamService.listTeams(refresh);
     }
 
+    /** Lists all directory roles from ServiceNow, optionally refreshing the cache. */
     @GetMapping("/roles")
     public List<RoleResponse> roles(@RequestParam(defaultValue = "false") boolean refresh) {
         return userService.listRoles(refresh);
     }
 
+    /** Evaluates user-group and group-role RBAC compliance, defaulting to a live directory refresh. */
     @GetMapping("/compliance")
     public DirectoryComplianceResponse compliance(@RequestParam(defaultValue = "true") boolean refresh) {
         return complianceService.evaluate(refresh);

@@ -25,11 +25,13 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Provides authentication state, derived RBAC role/group helpers, and login/logout actions. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() => session.getToken());
   const [user, setUser] = useState<AuthUser | null>(() => session.getUser());
 
+  /** Clears session storage, resets local auth state, and purges cached React Query data. */
   const logout = useCallback(() => {
     session.clear();
     setToken(null);
@@ -46,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => session.onUnauthorized(null);
   }, [queryClient]);
 
+  /** Authenticates user credentials via `/api/auth/login`, persists the session, and returns the user. */
   const login = useCallback(async (email: string, password: string) => {
     const res = await unwrap(
       assignmentApi.POST('/api/auth/login', {
@@ -65,7 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const roles = user?.roles ?? [];
     const groups = user?.groups ?? (user?.group ? [user.group] : []);
+    /** Checks case-insensitively whether the signed-in user holds the specified role. */
     const hasRole = (role: string) => roles.some((r) => r.toLowerCase() === role.toLowerCase());
+    /** Checks case-insensitively whether the signed-in user belongs to the specified group. */
     const inGroup = (group: string) =>
       groups.some((g) => g.toLowerCase() === group.toLowerCase()) ||
       user?.group?.toLowerCase() === group.toLowerCase();
@@ -101,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/** Returns the current authentication context and throws if called outside `AuthProvider`. */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');

@@ -49,6 +49,7 @@ import {
 } from '../../components/StatusChips';
 import { formatDateTime, impactUrgencyLabel } from '../../utils/format';
 
+/** Displays full incident details, SLAs, activity comments, and ServiceNow-synchronized lifecycle actions. */
 export function IncidentDetailPage() {
   const { id } = useParams();
   const incidentId = id ?? '';
@@ -114,6 +115,7 @@ export function IncidentDetailPage() {
   const closeCodes = metadataQuery.data?.closeCodes ?? [];
   const defaultCloseCode = closeCodes[0]?.value ?? 'Solved (Permanently)';
 
+  /** Invalidates incident, major proposal, major incident, and dashboard caches after an action. */
   const refreshIncident = () => {
     void queryClient.invalidateQueries({ queryKey: ['incident', incidentId] });
     void queryClient.invalidateQueries({ queryKey: ['incidents'] });
@@ -327,6 +329,7 @@ export function IncidentDetailPage() {
   );
   const canComment = isItil && allowed.includes('COMMENT');
 
+  /** Opens the edit incident dialog populated with the current incident fields and matched choice values. */
   const openEditDialog = () => {
     if (!inc) return;
     const catMatch = categories.find(
@@ -350,11 +353,13 @@ export function IncidentDetailPage() {
     setEditOpen(true);
   };
 
+  /** Opens the reassign support group dialog initialized to the current assigned group. */
   const openReassignDialog = () => {
     setNewGroupSysId(inc?.assignedGroupSysId ?? '');
     setReassignOpen(true);
   };
 
+  /** Opens the declare Major Incident dialog prefilled with incident summary and current user commander. */
   const openMajorDialog = () => {
     setMiSummary(inc?.shortDescription ?? '');
     setMiImpactSummary('');
@@ -1337,6 +1342,7 @@ export function IncidentDetailPage() {
   );
 }
 
+/** Renders a single label-value metadata row inside the incident details sidebar. */
 function MetaRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>

@@ -28,6 +28,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final AuditService auditService;
 
+    /** Creates the authentication service with identity, token, and audit dependencies. */
     public AuthService(ServiceNowIdentityClient identityClient,
                        TokenService tokenService,
                        AuditService auditService) {
@@ -36,6 +37,7 @@ public class AuthService {
         this.auditService = auditService;
     }
 
+    /** Authenticates credentials via ServiceNow, enforces Guideline 7 group/role compliance, audits outcome, and issues a JWT. */
     public LoginResponse login(LoginRequest request) {
         String email = request.email().trim();
         SnUserRecord user = identityClient.authenticateAndFetchUser(email, request.password())
@@ -72,6 +74,7 @@ public class AuthService {
                 tokenService.expirySeconds(), toUserResponse(user));
     }
 
+    /** Maps a ServiceNow user record to the public {@link UserResponse} DTO. */
     static UserResponse toUserResponse(SnUserRecord user) {
         return new UserResponse(
                 user.sysId(),

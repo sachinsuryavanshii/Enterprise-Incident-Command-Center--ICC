@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { incidentApi, unwrap } from '../api/client';
 
+/** Fetches ServiceNow incident categories, workflow states, and close codes from `/api/incidents/metadata`. */
 export function useIncidentMetadata(enabled = true) {
   return useQuery({
     queryKey: ['incidents', 'metadata'],
@@ -10,6 +11,7 @@ export function useIncidentMetadata(enabled = true) {
   });
 }
 
+/** Fetches ServiceNow subcategory choices for a selected incident category when enabled and non-empty. */
 export function useIncidentSubcategories(category: string, enabled = true) {
   const normalized = category.trim();
   return useQuery({

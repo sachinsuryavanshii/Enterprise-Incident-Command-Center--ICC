@@ -25,6 +25,7 @@ import { formatDateTime } from '../../utils/format';
 
 const STEPS = ['DECLARED', 'MITIGATING', 'RESOLVED', 'CLOSED'] as const;
 
+/** Displays the Major Incident war-room lifecycle stepper, timeline feed, and command metadata. */
 export function MajorIncidentDetailPage() {
   const { id } = useParams();
   const miId = id ?? '';
@@ -41,6 +42,7 @@ export function MajorIncidentDetailPage() {
     enabled: miId.length > 0,
   });
 
+  /** Invalidates major incident, incident, and dashboard caches after war-room mutations. */
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['major-incident', miId] });
     void queryClient.invalidateQueries({ queryKey: ['major-incidents'] });

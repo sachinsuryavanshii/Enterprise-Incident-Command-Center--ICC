@@ -44,6 +44,7 @@ public class ServiceNowIdentityClient {
     private final RestClient restClient;
     private volatile SnDirectorySnapshot cachedDirectory;
 
+    /** Initializes the ServiceNow identity client with configured HTTP connect and read timeouts. */
     public ServiceNowIdentityClient(ServiceNowIdentityProperties properties, RestClient.Builder restClientBuilder) {
         this.properties = properties;
         HttpClient httpClient = HttpClient.newBuilder()
@@ -54,6 +55,7 @@ public class ServiceNowIdentityClient {
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
     }
 
+    /** Returns a cached directory snapshot unless expired or {@code forceRefresh} is true, otherwise reloads it. */
     public SnDirectorySnapshot getDirectory(boolean forceRefresh) {
         SnDirectorySnapshot current = cachedDirectory;
         Instant now = Instant.now();
@@ -66,6 +68,7 @@ public class ServiceNowIdentityClient {
         return loaded;
     }
 
+    /** Authenticates email and raw password against mock data or live ServiceNow and returns the active user record if valid. */
     public Optional<SnUserRecord> authenticateAndFetchUser(String email, String rawPassword) {
         if (email == null || email.isBlank() || rawPassword == null || rawPassword.isBlank()) {
             return Optional.empty();
@@ -99,6 +102,7 @@ public class ServiceNowIdentityClient {
         return Optional.of(candidate);
     }
 
+    /** Verifies a user's raw password by querying their {@code sys_user} record with HTTP Basic authentication. */
     private boolean verifyServiceNowCredentials(String userName, String sysId, String rawPassword) {
         try {
             URI uri = UriComponentsBuilder
@@ -123,6 +127,7 @@ public class ServiceNowIdentityClient {
         }
     }
 
+    /** Loads users, groups, memberships, and roles from mock data or live ServiceNow tables. */
     private SnDirectorySnapshot loadDirectory() {
         if (properties.isMockMode() || !properties.isEnabled()) {
             return mockDirectory();
@@ -251,6 +256,7 @@ public class ServiceNowIdentityClient {
                 builtRoles, Instant.now(), false);
     }
 
+    /** Queries a single user by email or username along with their group memberships and roles from ServiceNow. */
     private Optional<SnUserRecord> fetchSingleUserWithRelations(String email) {
         JsonNode usersNode = getTable("sys_user",
                 "email=" + email + "^ORuser_name=" + email,
@@ -310,6 +316,7 @@ public class ServiceNowIdentityClient {
                 List.copyOf(roles)));
     }
 
+    /** Fetches metadata ({@code sys_id}, name, description) for the given role names from {@code sys_user_role}. */
     private List<SnRoleRecord> fetchRolesMetadata(Set<String> roleNames) {
         if (roleNames.isEmpty()) {
             return List.of();
@@ -327,6 +334,7 @@ public class ServiceNowIdentityClient {
         return List.copyOf(out);
     }
 
+    /** Parses group JSON nodes into {@code out}, skipping blank IDs and the ignored system group. */
     private void collectRawGroups(JsonNode groupsNode, Map<String, RawGroup> out) {
         if (!groupsNode.isArray()) {
             return;
@@ -340,6 +348,7 @@ public class ServiceNowIdentityClient {
         }
     }
 
+    /** Queries a ServiceNow Table API endpoint with service credentials and returns the {@code result} array node. */
     private JsonNode getTable(String table, String query, String fields, int limit) {
         UriComponentsBuilder builder = UriComponentsBuilder
                 .fromUriString(properties.normalizedBaseUrl() + "/api/now/table/" + table)
@@ -358,18 +367,22 @@ public class ServiceNowIdentityClient {
         return body != null ? body.path("result") : restClientMissing();
     }
 
+    /** Returns an empty JSON array node fallback when a ServiceNow table response body is null. */
     private static JsonNode restClientMissing() {
         return com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
     }
 
+    /** Returns true if the value is null, blank, or represents a truthy boolean flag. */
     private static boolean isTruthyOrBlank(String value) {
         return value == null || value.isBlank() || isTruthy(value);
     }
 
+    /** Returns true when the string equals {@code "true"} (case-insensitive) or {@code "1"}. */
     private static boolean isTruthy(String value) {
         return "true".equalsIgnoreCase(value) || "1".equals(value);
     }
 
+    /** Extracts the raw {@code value} string from a ServiceNow JSON field object or scalar node. */
     private static String extractRef(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isObject()) {
@@ -378,6 +391,7 @@ public class ServiceNowIdentityClient {
         return child.asText("");
     }
 
+    /** Extracts the {@code display_value} from a ServiceNow JSON field, falling back to {@code value}. */
     private static String extractDisplay(JsonNode node, String field) {
         JsonNode child = node.path(field);
         if (child.isObject()) {
@@ -387,11 +401,13 @@ public class ServiceNowIdentityClient {
         return child.asText("");
     }
 
+    /** Builds an HTTP Basic Authorization header value from the supplied username and password. */
     private static String basicHeader(String username, String password) {
         return "Basic " + Base64.getEncoder()
                 .encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Builds the deterministic in-memory mock directory snapshot used when mock mode is enabled. */
     private SnDirectorySnapshot mockDirectory() {
         SnGroupRecord serviceDesk = new SnGroupRecord("d625dccec0a8016700a222a0f7900d06", "Service Desk",
                 "First line service desk support", List.of("itil"), true);
@@ -436,55 +452,70 @@ public class ServiceNowIdentityClient {
                 roles, Instant.now(), true);
     }
 
+    /** Returns the supplied administrator group record unchanged for mock snapshot assembly. */
     private static SnGroupRecord administrationFirst(SnGroupRecord admin) {
         return admin;
     }
 
+    /** Intermediate raw representation of a ServiceNow {@code sys_user} row. */
     private record RawUser(String sysId, String userName, String email, String fullName, boolean active, boolean lockedOut) {
     }
 
+    /** Intermediate raw representation of a ServiceNow {@code sys_user_group} row. */
     private record RawGroup(String sysId, String name, String description) {
     }
 
+    /** ServiceNow group record with assigned roles and support-group classification. */
     public record SnGroupRecord(String sysId, String name, String description, List<String> roles, boolean supportGroup) {
+        /** Returns true if the group has at least one assigned role. */
         public boolean hasRoleCompliant() {
             return roles != null && !roles.isEmpty();
         }
     }
 
+    /** ServiceNow user record with active status, group memberships, and effective roles. */
     public record SnUserRecord(String sysId, String userName, String email, String fullName,
                                boolean active, boolean lockedOut,
                                List<SnGroupRecord> groups, List<String> roles) {
+        /** Returns the name of the user's first group, or null if the user has no groups. */
         public String primaryGroupName() {
             return groups == null || groups.isEmpty() ? null : groups.get(0).name();
         }
 
+        /** Returns the {@code sys_id} of the user's first group, or null if the user has no groups. */
         public String primaryGroupSysId() {
             return groups == null || groups.isEmpty() ? null : groups.get(0).sysId();
         }
 
+        /** Returns the ordered list of group names the user belongs to. */
         public List<String> groupNames() {
             return groups == null ? List.of() : groups.stream().map(SnGroupRecord::name).toList();
         }
 
+        /** Returns the ordered list of {@code sys_id} values for the user's groups. */
         public List<String> groupSysIds() {
             return groups == null ? List.of() : groups.stream().map(SnGroupRecord::sysId).toList();
         }
 
+        /** Returns true if the user belongs to at least one group and holds at least one role. */
         public boolean isGroupCompliant() {
             return groups != null && !groups.isEmpty() && roles != null && !roles.isEmpty();
         }
     }
 
+    /** ServiceNow role metadata record from {@code sys_user_role}. */
     public record SnRoleRecord(String sysId, String name, String description) {
     }
 
+    /** Immutable point-in-time snapshot of ServiceNow users, groups, and roles. */
     public record SnDirectorySnapshot(List<SnUserRecord> users, List<SnGroupRecord> groups,
                                       List<SnRoleRecord> roles, Instant loadedAt, boolean fromMock) {
+        /** Finds the first user in the snapshot matching the email address case-insensitively. */
         public Optional<SnUserRecord> findUserByEmail(String email) {
             return users.stream().filter(u -> u.email().equalsIgnoreCase(email)).findFirst();
         }
 
+        /** Finds the first user in the snapshot matching the exact ServiceNow {@code sys_id}. */
         public Optional<SnUserRecord> findUserBySysId(String sysId) {
             return users.stream().filter(u -> u.sysId().equals(sysId)).findFirst();
         }

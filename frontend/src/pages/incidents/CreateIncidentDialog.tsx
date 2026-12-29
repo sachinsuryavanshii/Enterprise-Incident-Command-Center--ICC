@@ -17,6 +17,7 @@ import { incidentApi, unwrap } from '../../api/client';
 import { ApiErrorAlert } from '../../components/ApiErrorAlert';
 import { useIncidentMetadata, useIncidentSubcategories } from '../../hooks/useIncidentChoices';
 
+/** Modal dialog for reporting a new incident with live ServiceNow categories and subcategories. */
 export function CreateIncidentDialog({
   open,
   onClose,
@@ -55,6 +56,7 @@ export function CreateIncidentDialog({
   );
   const needsSubcategory = subcategoryRequired && subcategories.length > 0;
 
+  /** Updates the selected category and resets subcategory so dependent choices reload. */
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
     setSubcategory('');
@@ -92,6 +94,7 @@ export function CreateIncidentDialog({
     },
   });
 
+  /** Validates category/subcategory selections and submits the new incident mutation. */
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!category || (needsSubcategory && !subcategory)) return;

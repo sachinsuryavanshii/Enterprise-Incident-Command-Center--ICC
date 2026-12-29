@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** Unit tests for {@link ServiceNowSyncService} webhook ingestion and failed payload retry handling. */
 @ExtendWith(MockitoExtension.class)
 class ServiceNowSyncServiceTest {
 
@@ -44,6 +45,7 @@ class ServiceNowSyncServiceTest {
     private ServiceNowProperties properties;
     private ServiceNowSyncService syncService;
 
+    /** Initializes {@link ServiceNowSyncService} in enabled live mode with mocked dependencies. */
     @BeforeEach
     void setUp() {
         properties = new ServiceNowProperties();
@@ -53,6 +55,7 @@ class ServiceNowSyncServiceTest {
                 mappingRepository, cursorRepository, errorLogRepository);
     }
 
+    /** Builds a synthetic {@link ServiceNowRemoteIncident} fixture with the given {@code updatedOn} timestamp. */
     private ServiceNowRemoteIncident remote(String sysId, String number, String updatedOn) {
         return new ServiceNowRemoteIncident(sysId, number, "Network down", "Fiber cut", "2", "In Progress",
                 "1", "1", "1", "Network", "network", "vpn", "VPN", "g2", "Network", "u3", "Sai Vivek", "u6", "Rohan Mehta",
@@ -60,6 +63,7 @@ class ServiceNowSyncServiceTest {
                 number, "2026-11-28 09:00:00", "", "", updatedOn);
     }
 
+    /** Verifies inbound webhook processing persists a {@code servicenow}-sourced sync mapping. */
     @Test
     void processWebhook_storesMappingAndPreventsOutboundEcho() {
         ServiceNowRemoteIncident inc = remote("sn-inc-1", "INC0010015", "2026-11-28 10:00:00");
@@ -80,6 +84,7 @@ class ServiceNowSyncServiceTest {
         assertEquals("SYNCED", captor.getValue().getSyncStatus());
     }
 
+    /** Verifies poll-and-retry replays unresolved failed payloads and marks them resolved on success. */
     @Test
     void pollUpdatesAndRetry_retriesFailedPayloads() {
         SyncCursor cursor = new SyncCursor("incident_sys_updated_on", "2026-11-28 09:00:00");

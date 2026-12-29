@@ -1,12 +1,282 @@
+x-eureka-client-env: &eureka-client-env
+  EUREKA_URI: http://eureka-server:8761/eureka
+  EUREKA_PREFER_IP_ADDRESS: "true"
+  EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: "5"
+  EUREKA_INSTANCE_LEASE_RENEWAL_INTERVAL_IN_SECONDS: "10"
+  EUREKA_CLIENT_INITIAL_INSTANCE_INFO_REPLICATION_INTERVAL_SECONDS: "5"
+
+x-jwt-env: &jwt-env
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+
+x-db-env: &db-env
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_USER: ${DB_USER:-root}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+
+x-servicenow-env: &servicenow-env
+  SERVICENOW_ENABLED: ${SERVICENOW_ENABLED:-true}
+  SERVICENOW_MOCK_MODE: ${SERVICENOW_MOCK_MODE:-false}
+  SERVICENOW_INSTANCE_URL: ${SERVICENOW_INSTANCE_URL:?Set SERVICENOW_INSTANCE_URL in .env}
+  SERVICENOW_USERNAME: ${SERVICENOW_USERNAME:?Set SERVICENOW_USERNAME in .env}
+  SERVICENOW_PASSWORD: ${SERVICENOW_PASSWORD:?Set SERVICENOW_PASSWORD in .env}
+  SERVICENOW_AUTH_MODE: ${SERVICENOW_AUTH_MODE:-Basic}
+
 services:
   mysql:
     image: mysql:8.4
+    container_name: icc-mysql
+    restart: unless-stopped
+    command: --innodb-buffer-pool-size=128M
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3307}:3306"
     volumes:
       - icc_mysql:/var/lib/mysql
       - ./scripts/setup-db.sql:/docker-entrypoint-initdb.d/01-setup.sql:ro
+    networks:
+      - icc-network
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  eureka-server:
+    image: icc-eureka-server:latest
+    build:
+      context: .
+      dockerfile: infra/eureka-server/Dockerfile
+    container_name: icc-eureka-server
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+      EUREKA_SERVER_RESPONSE_CACHE_UPDATE_INTERVAL_MS: "5000"
+      EUREKA_SERVER_WAIT_TIME_IN_MS_WHEN_SYNC_EMPTY: "0"
+    ports:
+      - "8761:8761"
+    networks:
+      - icc-network
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8761/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 35s
+
+  assignment-service:
+    image: icc-assignment-service:latest
+    build:
+      context: .
+      dockerfile: services/assignment-service/Dockerfile
+    container_name: icc-assignment-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      <<: [*eureka-client-env, *jwt-env, *db-env, *servicenow-env]
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+      SERVICENOW_IDENTITY_CACHE_SECONDS: ${SERVICENOW_IDENTITY_CACHE_SECONDS:-60}
+    ports:
+      - "8082:8082"
+    networks:
+      - icc-network
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8082/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 45s
+
+  incident-service:
+    image: icc-incident-service:latest
+    build:
+      context: .
+      dockerfile: services/incident-service/Dockerfile
+    container_name: icc-incident-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      <<: [*eureka-client-env, *jwt-env, *db-env, *servicenow-env]
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+      SERVICENOW_SEND_NUMBER_ON_CREATE: ${SERVICENOW_SEND_NUMBER_ON_CREATE:-true}
+      SERVICENOW_SCHEDULER_ENABLED: ${SERVICENOW_SCHEDULER_ENABLED:-true}
+      SERVICENOW_POLL_INTERVAL_MS: ${SERVICENOW_POLL_INTERVAL_MS:-15000}
+      SERVICENOW_RETRY_INTERVAL_MS: ${SERVICENOW_RETRY_INTERVAL_MS:-30000}
+      SERVICENOW_WEBHOOK_SECRET: ${SERVICENOW_WEBHOOK_SECRET:-}
+    ports:
+      - "8086:8086"
+    networks:
+      - icc-network
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8086/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  major-incident-service:
+    image: icc-major-incident-service:latest
+    build:
+      context: .
+      dockerfile: services/major-incident-service/Dockerfile
+    container_name: icc-major-incident-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      <<: [*eureka-client-env, *jwt-env, *db-env, *servicenow-env]
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+    ports:
+      - "8083:8083"
+    networks:
+      - icc-network
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  rca-service:
+    image: icc-rca-service:latest
+    build:
+      context: .
+      dockerfile: services/rca-service/Dockerfile
+    container_name: icc-rca-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      <<: [*eureka-client-env, *jwt-env, *db-env, *servicenow-env]
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+      SERVICENOW_PROBLEM_WORKFLOW_BASE_URI: ${SERVICENOW_PROBLEM_WORKFLOW_BASE_URI:-/api/2320356/icc_problem}
+    ports:
+      - "8084:8084"
+    networks:
+      - icc-network
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8084/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  dashboard-service:
+    image: icc-dashboard-service:latest
+    build:
+      context: .
+      dockerfile: services/dashboard-service/Dockerfile
+    container_name: icc-dashboard-service
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      incident-service:
+        condition: service_healthy
+      major-incident-service:
+        condition: service_healthy
+      rca-service:
+        condition: service_healthy
+    environment:
+      <<: [*eureka-client-env, *jwt-env]
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+    ports:
+      - "8085:8085"
+    networks:
+      - icc-network
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8085/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  api-gateway:
+    image: icc-api-gateway:latest
+    build:
+      context: .
+      dockerfile: infra/api-gateway/Dockerfile
+    container_name: icc-api-gateway
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      assignment-service:
+        condition: service_healthy
+      incident-service:
+        condition: service_healthy
+      major-incident-service:
+        condition: service_healthy
+      rca-service:
+        condition: service_healthy
+      dashboard-service:
+        condition: service_healthy
+    environment:
+      <<: [*eureka-client-env, *jwt-env]
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+    ports:
+      - "8080:8080"
+    networks:
+      - icc-network
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  frontend:
+    image: icc-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    container_name: icc-frontend
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "5173:5173"
+    networks:
+      - icc-network
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  icc-network:
+    driver: bridge
+
 volumes:
   icc_mysql:
